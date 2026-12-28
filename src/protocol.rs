@@ -501,6 +501,11 @@ pub enum UiCommand {
         tab_id: String,
         url: String,
     },
+    ScriptDialogRespond {
+        id: String,
+        accept: bool,
+        result_text: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -582,6 +587,13 @@ pub enum BackendEvent {
         username: String,
         password: String,
         is_update: bool,
+    },
+    ScriptDialogRequested {
+        id: String,
+        kind: String,
+        domain: String,
+        message: String,
+        default_text: String,
     },
     Toast {
         kind: String,

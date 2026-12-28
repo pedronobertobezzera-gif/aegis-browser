@@ -96,6 +96,7 @@
     passwordFilter: "",
     revealedPassIds: new Set(),
     pendingPasswordPrompt: null,
+    pendingScriptDialog: null,
     translateBarOpen: false,
     clearDataOpen: false,
     updateStatus: {
@@ -181,7 +182,7 @@
 
   function syncOverlayState() {
     const menuOpen = !document.getElementById("tab-context-menu").classList.contains("hidden");
-    const anyOverlay = menuOpen || state.cmdOpen || state.clearDataOpen;
+    const anyOverlay = menuOpen || state.cmdOpen || state.clearDataOpen || Boolean(state.pendingScriptDialog);
     send({ cmd: "set_overlay_open", open: anyOverlay });
   }
 
@@ -278,6 +279,74 @@
     state.clearDataOpen = open;
     document.getElementById("clear-data-backdrop").classList.toggle("hidden", !open);
     syncOverlayState();
+  }
+
+  function showScriptDialog(dlg) {
+    state.pendingScriptDialog = dlg;
+    const bd = document.getElementById("script-dialog-backdrop");
+    if (!dlg) {
+      bd.classList.add("hidden");
+      syncOverlayState();
+      return;
+    }
+    const titleEl = document.getElementById("sd-title");
+    const domEl = document.getElementById("sd-domain");
+    const msgEl = document.getElementById("sd-message");
+    const inpEl = document.getElementById("sd-input");
+    const cancelBtn = document.getElementById("sd-cancel");
+    const okBtn = document.getElementById("sd-ok");
+
+    domEl.textContent = dlg.domain || "Aegis Browser";
+    if (dlg.kind === "beforeunload") {
+      titleEl.textContent = t("sd_leave_title");
+      msgEl.textContent = dlg.message || t("sd_leave_msg");
+      okBtn.textContent = t("sd_leave_btn");
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.classList.remove("hidden");
+      inpEl.classList.add("hidden");
+    } else if (dlg.kind === "alert") {
+      titleEl.textContent = t("sd_site_says");
+      msgEl.textContent = dlg.message || "";
+      okBtn.textContent = "OK";
+      cancelBtn.classList.add("hidden");
+      inpEl.classList.add("hidden");
+    } else if (dlg.kind === "prompt") {
+      titleEl.textContent = t("sd_site_says");
+      msgEl.textContent = dlg.message || "";
+      okBtn.textContent = "OK";
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.classList.remove("hidden");
+      inpEl.value = dlg.default_text || "";
+      inpEl.classList.remove("hidden");
+    } else {
+      titleEl.textContent = t("sd_site_says");
+      msgEl.textContent = dlg.message || "";
+      okBtn.textContent = t("sd_confirm");
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.classList.remove("hidden");
+      inpEl.classList.add("hidden");
+    }
+    bd.classList.remove("hidden");
+    syncOverlayState();
+    if (dlg.kind === "prompt") {
+      setTimeout(() => { inpEl.focus(); inpEl.select(); }, 20);
+    } else {
+      setTimeout(() => okBtn.focus(), 20);
+    }
+  }
+
+  function respondScriptDialog(accept) {
+    const dlg = state.pendingScriptDialog;
+    if (!dlg) return;
+    const inpEl = document.getElementById("sd-input");
+    const resultText = dlg.kind === "prompt" && accept ? inpEl.value : null;
+    showScriptDialog(null);
+    send({
+      cmd: "script_dialog_respond",
+      id: dlg.id,
+      accept,
+      result_text: resultText,
+    });
   }
 
   function updateToolbarActiveStates() {
@@ -2432,6 +2501,9 @@
         case "password_prompt":
           showSavePasswordPrompt(msg);
           break;
+        case "script_dialog_requested":
+          showScriptDialog(msg);
+          break;
         case "toast":
           showToast(msg.kind, msg.message);
           break;
@@ -2494,6 +2566,13 @@
 
   document.getElementById("clear-data-backdrop").addEventListener("click", (e) => {
     if (e.target.id === "clear-data-backdrop") setClearDataModalOpen(false);
+  });
+  document.getElementById("sd-ok").addEventListener("click", () => respondScriptDialog(true));
+  document.getElementById("sd-cancel").addEventListener("click", () => respondScriptDialog(false));
+  document.getElementById("sd-close").addEventListener("click", () => respondScriptDialog(false));
+  document.getElementById("sd-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); respondScriptDialog(true); }
+    else if (e.key === "Escape") { e.preventDefault(); respondScriptDialog(false); }
   });
   document.getElementById("btn-clear-close").addEventListener("click", () => setClearDataModalOpen(false));
   document.getElementById("btn-clear-cancel").addEventListener("click", () => setClearDataModalOpen(false));
@@ -2683,7 +2762,8 @@
       e.preventDefault();
       setClearDataModalOpen(true);
     } else if (e.key === "Escape") {
-      if (state.clearDataOpen) setClearDataModalOpen(false);
+      if (state.pendingScriptDialog) respondScriptDialog(false);
+      else if (state.clearDataOpen) setClearDataModalOpen(false);
       else if (state.cmdOpen) setCommandPaletteOpen(false);
       else if (state.findOpen) setFindBarOpen(false);
       else if (state.translateBarOpen) setTranslateBarOpen(false);

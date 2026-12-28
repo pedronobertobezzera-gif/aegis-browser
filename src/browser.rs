@@ -6,10 +6,11 @@ use tao::window::{Fullscreen, Window};
 use uuid::Uuid;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2Controller,
-    ICoreWebView2Environment, ICoreWebView2Environment10, ICoreWebView2EnvironmentOptions,
-    ICoreWebView2Profile2, ICoreWebView2Settings2, ICoreWebView2Settings3, ICoreWebView2Settings4,
-    ICoreWebView2_11, ICoreWebView2_13, ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_4,
-    ICoreWebView2_8, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+    ICoreWebView2Deferral, ICoreWebView2Environment, ICoreWebView2Environment10,
+    ICoreWebView2EnvironmentOptions, ICoreWebView2Profile2,
+    ICoreWebView2ScriptDialogOpeningEventArgs, ICoreWebView2Settings2, ICoreWebView2Settings3,
+    ICoreWebView2Settings4, ICoreWebView2_11, ICoreWebView2_13, ICoreWebView2_2, ICoreWebView2_3,
+    ICoreWebView2_4, ICoreWebView2_8, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
     COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
     COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE, COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB,
     COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
@@ -18,6 +19,8 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION, COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
     COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
     COREWEBVIEW2_PERMISSION_STATE_DEFAULT, COREWEBVIEW2_PERMISSION_STATE_DENY,
+    COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT, COREWEBVIEW2_SCRIPT_DIALOG_KIND_BEFOREUNLOAD,
+    COREWEBVIEW2_SCRIPT_DIALOG_KIND_CONFIRM, COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT,
     COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT, COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED,
     COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET, COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED,
     COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE,
@@ -37,7 +40,8 @@ use webview2_com::{
     GetCookiesCompletedHandler, HistoryChangedEventHandler,
     IsDocumentPlayingAudioChangedEventHandler, IsMutedChangedEventHandler,
     NavigationCompletedEventHandler, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, PermissionRequestedEventHandler, SourceChangedEventHandler,
+    NewWindowRequestedEventHandler, PermissionRequestedEventHandler,
+    ScriptDialogOpeningEventHandler, SourceChangedEventHandler,
     TrySuspendCompletedHandler, WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
 };
 use windows::core::{w, Interface, HSTRING, PCWSTR};
@@ -162,6 +166,14 @@ pub enum AppEvent {
         code: String,
         reason: String,
     },
+    TabScriptDialogOpening {
+        kind: String,
+        domain: String,
+        message: String,
+        default_text: String,
+        args: StaCom<ICoreWebView2ScriptDialogOpeningEventArgs>,
+        deferral: StaCom<ICoreWebView2Deferral>,
+    },
     UpdateChecked(UpdateStatus),
     UpdateStaged(Result<String, String>),
     TickAutoSuspend,
@@ -176,6 +188,12 @@ struct TabRecord {
     pending_url: Option<String>,
     /// Token criptográfico por aba para autenticar mensagens IPC do Aegis e impedir spoofing por sites.
     ipc_nonce: String,
+}
+
+struct PendingScriptDialog {
+    id: String,
+    args: ICoreWebView2ScriptDialogOpeningEventArgs,
+    deferral: ICoreWebView2Deferral,
 }
 
 pub struct BrowserApp {
@@ -207,6 +225,7 @@ pub struct BrowserApp {
     sponsorblock_cache: HashMap<String, Vec<(f64, f64)>>,
     update_status: UpdateStatus,
     pending_translate_tab: Option<(String, Instant)>,
+    pending_script_dialog: Option<PendingScriptDialog>,
     security: Arc<SecurityMonitor>,
 
     pub storage: Arc<Storage>,
@@ -317,6 +336,7 @@ impl BrowserApp {
             sponsorblock_cache: HashMap::new(),
             update_status: UpdateStatus::default(),
             pending_translate_tab: None,
+            pending_script_dialog: None,
             security: Arc::new(SecurityMonitor::new(&storage.data_dir)),
             storage,
             adblock,
@@ -1543,7 +1563,61 @@ impl BrowserApp {
                 }
                 self.navigate_tab(&tab_id, &url);
             }
+            UiCommand::ScriptDialogRespond {
+                id,
+                accept,
+                result_text,
+            } => {
+                if let Some(pending) = self.pending_script_dialog.take() {
+                    if pending.id == id {
+                        unsafe {
+                            if accept {
+                                if let Some(txt) = result_text {
+                                    let h = HSTRING::from(txt.as_str());
+                                    let _ = pending.args.SetResultText(PCWSTR(h.as_ptr()));
+                                }
+                                let _ = pending.args.Accept();
+                            }
+                            let _ = pending.deferral.Complete();
+                        }
+                    } else {
+                        unsafe {
+                            let _ = pending.deferral.Complete();
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    pub fn on_script_dialog_opening(
+        &mut self,
+        kind: String,
+        domain: String,
+        message: String,
+        default_text: String,
+        args: ICoreWebView2ScriptDialogOpeningEventArgs,
+        deferral: ICoreWebView2Deferral,
+    ) {
+        // Completa qualquer diálogo pendente anterior para nunca travar a aba
+        if let Some(prev) = self.pending_script_dialog.take() {
+            unsafe {
+                let _ = prev.deferral.Complete();
+            }
+        }
+        let id = Uuid::new_v4().to_string();
+        self.pending_script_dialog = Some(PendingScriptDialog {
+            id: id.clone(),
+            args,
+            deferral,
+        });
+        self.emit(&BackendEvent::ScriptDialogRequested {
+            id,
+            kind,
+            domain,
+            message,
+            default_text,
+        });
     }
 
     pub fn schedule_startup_update_check(&self) {
@@ -2410,6 +2484,8 @@ impl BrowserApp {
                     let _ = settings.SetAreHostObjectsAllowed(false);
                     // Remove a página de erro padrão do Microsoft Edge (o Aegis exibe sua própria tela de erro)
                     let _ = settings.SetIsBuiltInErrorPageEnabled(false);
+                    // Remove caixas de diálogo padrão do Microsoft Edge (alert/confirm/prompt/Sair do site?)
+                    let _ = settings.SetAreDefaultScriptDialogsEnabled(false);
                     // Remove "Edg/..." do User-Agent e identifica o navegador como Aegis Browser
                     if let Ok(s2) = settings.cast::<ICoreWebView2Settings2>() {
                         let mut ua_raw = windows::core::PWSTR::null();
@@ -2500,6 +2576,56 @@ impl BrowserApp {
                         Ok(())
                     }));
                     let _ = wv11.add_ContextMenuRequested(&h, &mut token);
+                }
+
+                // Diálogos nativos do Aegis Browser (substitui alert/confirm/prompt/"Sair do site?" do Edge)
+                {
+                    let proxy = self.event_proxy.clone();
+                    let mut token = Default::default();
+                    let h = ScriptDialogOpeningEventHandler::create(Box::new(move |_, args| {
+                        if let Some(a) = args {
+                            if let Ok(deferral) = a.GetDeferral() {
+                                let mut kind_raw = Default::default();
+                                let _ = a.Kind(&mut kind_raw);
+                                let kind = match kind_raw {
+                                    k if k == COREWEBVIEW2_SCRIPT_DIALOG_KIND_BEFOREUNLOAD => "beforeunload",
+                                    k if k == COREWEBVIEW2_SCRIPT_DIALOG_KIND_CONFIRM => "confirm",
+                                    k if k == COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT => "prompt",
+                                    k if k == COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT => "alert",
+                                    _ => "alert",
+                                }
+                                .to_string();
+                                let mut uri_raw = windows::core::PWSTR::null();
+                                let domain = if a.Uri(&mut uri_raw).is_ok() {
+                                    extract_domain(&take_pwstr(uri_raw))
+                                } else {
+                                    String::new()
+                                };
+                                let mut msg_raw = windows::core::PWSTR::null();
+                                let message = if a.Message(&mut msg_raw).is_ok() {
+                                    take_pwstr(msg_raw)
+                                } else {
+                                    String::new()
+                                };
+                                let mut def_raw = windows::core::PWSTR::null();
+                                let default_text = if a.DefaultText(&mut def_raw).is_ok() {
+                                    take_pwstr(def_raw)
+                                } else {
+                                    String::new()
+                                };
+                                let _ = proxy.send_event(AppEvent::TabScriptDialogOpening {
+                                    kind,
+                                    domain,
+                                    message,
+                                    default_text,
+                                    args: StaCom(a),
+                                    deferral: StaCom(deferral),
+                                });
+                            }
+                        }
+                        Ok(())
+                    }));
+                    let _ = wv.add_ScriptDialogOpening(&h, &mut token);
                 }
 
                 // Controle de permissões por site (SEM bloquear notificações/pop-ups por padrão: "ask" = padrão nativo)

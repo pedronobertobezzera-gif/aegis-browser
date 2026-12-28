@@ -913,7 +913,7 @@ fn create_tab_webview(app_rc: &Rc<RefCell<LinuxBrowserApp>>, tab_id: &str, initi
     {
         let app_c = app_rc.clone();
         let tid = tab_id.to_string();
-        wv.connect_notify(Some("title"), move |view, _| {
+        wv.connect_notify_local(Some("title"), move |view, _| {
             if let Some(title) = view.title() {
                 let mut a = app_c.borrow_mut();
                 if let Some(tab) = a.tabs.iter_mut().find(|t| t.info.id == tid) {
@@ -928,7 +928,7 @@ fn create_tab_webview(app_rc: &Rc<RefCell<LinuxBrowserApp>>, tab_id: &str, initi
     {
         let app_c = app_rc.clone();
         let tid = tab_id.to_string();
-        wv.connect_notify(Some("uri"), move |view, _| {
+        wv.connect_notify_local(Some("uri"), move |view, _| {
             if let Some(uri) = view.uri() {
                 let u = uri.to_string();
                 let mut a = app_c.borrow_mut();
@@ -953,7 +953,7 @@ fn create_tab_webview(app_rc: &Rc<RefCell<LinuxBrowserApp>>, tab_id: &str, initi
     {
         let app_c = app_rc.clone();
         let tid = tab_id.to_string();
-        wv.connect_notify(Some("is-playing-audio"), move |view, _| {
+        wv.connect_notify_local(Some("is-playing-audio"), move |view, _| {
             let mut a = app_c.borrow_mut();
             if let Some(tab) = a.tabs.iter_mut().find(|t| t.info.id == tid) {
                 tab.info.is_audible = view.is_playing_audio();

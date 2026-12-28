@@ -922,6 +922,7 @@ impl AdBlockEngine {
         if enabled {
             r#"
 (function() {
+  window.__aegisForcedDark = true;
   let s = document.getElementById('aegis-forced-dark-css');
   if (!s) {
     s = document.createElement('style');
@@ -933,17 +934,89 @@ impl AdBlockEngine {
       filter: invert(0.92) hue-rotate(180deg) !important;
       background-color: #141415 !important;
     }
-    img, video, picture, canvas, svg image, iframe, [style*="background-image"] {
+    img, video, canvas, svg image, iframe, [style*="background-image"] {
       filter: invert(1) hue-rotate(180deg) !important;
     }
+    [style*="background-image"] img,
+    [style*="background-image"] video,
+    [style*="background-image"] canvas,
+    [style*="background-image"] iframe {
+      filter: none !important;
+    }
   `;
+  const SHADOW_CSS = 'img, video, canvas, svg image, [style*="background-image"] { filter: invert(1) hue-rotate(180deg) !important; } [style*="background-image"] img, [style*="background-image"] video, [style*="background-image"] canvas { filter: none !important; }';
+  function patchShadowRoot(sr, host) {
+    if (!sr || !window.__aegisForcedDark) return;
+    if (host && host.closest && host.closest('[style*="background-image"]')) return;
+    if (!sr.getElementById('aegis-shadow-dark-fix')) {
+      const st = document.createElement('style');
+      st.id = 'aegis-shadow-dark-fix';
+      st.textContent = SHADOW_CSS;
+      sr.appendChild(st);
+    }
+  }
+  function fixShadows(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('*').forEach((el) => {
+      if (el.shadowRoot) {
+        patchShadowRoot(el.shadowRoot, el);
+        fixShadows(el.shadowRoot);
+      }
+    });
+  }
+  fixShadows(document);
+  if (!window.__aegisShadowHooked && Element.prototype.attachShadow) {
+    window.__aegisShadowHooked = true;
+    const origAttach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function(init) {
+      const sr = origAttach.call(this, init);
+      if (window.__aegisForcedDark && sr) {
+        patchShadowRoot(sr, this);
+      }
+      return sr;
+    };
+  }
+  if (!window.__aegisDarkShadowObs && document.documentElement) {
+    const obs = new MutationObserver((muts) => {
+      if (!window.__aegisForcedDark) return;
+      for (const m of muts) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1) {
+            if (n.shadowRoot) {
+              patchShadowRoot(n.shadowRoot, n);
+              fixShadows(n.shadowRoot);
+            }
+            if (n.querySelectorAll) fixShadows(n);
+          }
+        }
+      }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+    window.__aegisDarkShadowObs = obs;
+  }
 })();
 "#
         } else {
             r#"
 (function() {
+  window.__aegisForcedDark = false;
   const s = document.getElementById('aegis-forced-dark-css');
   if (s) s.remove();
+  if (window.__aegisDarkShadowObs) {
+    window.__aegisDarkShadowObs.disconnect();
+    window.__aegisDarkShadowObs = null;
+  }
+  function cleanShadows(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('*').forEach((el) => {
+      if (el.shadowRoot) {
+        const st = el.shadowRoot.getElementById('aegis-shadow-dark-fix');
+        if (st) st.remove();
+        cleanShadows(el.shadowRoot);
+      }
+    });
+  }
+  cleanShadows(document);
 })();
 "#
         }

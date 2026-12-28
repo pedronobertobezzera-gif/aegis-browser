@@ -368,6 +368,11 @@
       lang_nl: "Holandês",
       lang_pl: "Polonês",
       lang_tr: "Turco",
+      sd_leave_title: "Sair desta página?",
+      sd_leave_msg: "As alterações que você fez podem não ser salvas.",
+      sd_leave_btn: "Sair",
+      sd_site_says: "Aviso do site",
+      sd_confirm: "Confirmar",
     },
 
     en: {
@@ -714,6 +719,11 @@
       lang_nl: "Dutch",
       lang_pl: "Polish",
       lang_tr: "Turkish",
+      sd_leave_title: "Leave this site?",
+      sd_leave_msg: "Changes you made may not be saved.",
+      sd_leave_btn: "Leave",
+      sd_site_says: "Page notice",
+      sd_confirm: "Confirm",
     },
 
     es: {
@@ -1060,6 +1070,11 @@
       lang_nl: "Neerlandés",
       lang_pl: "Polaco",
       lang_tr: "Turco",
+      sd_leave_title: "¿Salir de este sitio?",
+      sd_leave_msg: "Es posible que no se guarden los cambios realizados.",
+      sd_leave_btn: "Salir",
+      sd_site_says: "Aviso de la página",
+      sd_confirm: "Confirmar",
     },
 
     fr: {
@@ -1406,6 +1421,11 @@
       lang_nl: "Néerlandais",
       lang_pl: "Polonais",
       lang_tr: "Turc",
+      sd_leave_title: "Quitter ce site ?",
+      sd_leave_msg: "Les modifications apportées risquent de ne pas être enregistrées.",
+      sd_leave_btn: "Quitter",
+      sd_site_says: "Message de la page",
+      sd_confirm: "Confirmer",
     },
 
     de: {
@@ -1752,6 +1772,11 @@
       lang_nl: "Niederländisch",
       lang_pl: "Polnisch",
       lang_tr: "Türkisch",
+      sd_leave_title: "Diese Seite verlassen?",
+      sd_leave_msg: "Deine Änderungen werden möglicherweise nicht gespeichert.",
+      sd_leave_btn: "Verlassen",
+      sd_site_says: "Seitenhinweis",
+      sd_confirm: "Bestätigen",
     },
 
     ja: {
@@ -2098,6 +2123,11 @@
       lang_nl: "オランダ語",
       lang_pl: "ポーランド語",
       lang_tr: "トルコ語",
+      sd_leave_title: "このサイトから移動しますか？",
+      sd_leave_msg: "行った変更が保存されない可能性があります。",
+      sd_leave_btn: "移動",
+      sd_site_says: "ページからの通知",
+      sd_confirm: "OK",
     },
   };
 
