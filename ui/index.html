@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https://www.google.com https://*.gstatic.com; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Aegis Browser</title>
+  <style>
+/*__AEGIS_CSS__*/
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- TOPO: ABAS + NAVEGAÇÃO + FAVORITOS + SPLIT BAR + FIND BAR -->
+    <header id="chrome-top" class="chrome-top">
+      <!-- Barra de Abas Horizontal (40px) -->
+      <div id="tab-strip" class="tab-strip">
+        <div class="brand-mark" title="Aegis">
+          <img class="brand-logo-img" src="__AEGIS_LOGO_URI__" alt="Aegis" width="20" height="20" />
+        </div>
+
+        <select id="ws-select-top" class="ws-select" data-i18n-title="ws_title" title="Espaço de trabalho"></select>
+
+        <div class="tabs-flow">
+          <div id="tabs-container" class="tabs-container" role="tablist"></div>
+          <button id="btn-new-tab" class="icon-btn tab-add-inline" data-i18n-title="new_tab_tip" data-i18n-aria="new_tab" title="Nova aba (Ctrl+T)" aria-label="Nova aba">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+
+        <div class="tab-actions">
+          <button id="btn-new-incognito" class="icon-btn" data-i18n-title="new_incognito_tip" data-i18n-aria="new_incognito" title="Nova aba anônima (Ctrl+Shift+N)" aria-label="Nova aba anônima">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+          </button>
+          <button id="btn-new-window" class="icon-btn" data-i18n-title="new_window_tip" data-i18n-aria="new_window" title="Nova janela (Ctrl+N)" aria-label="Nova janela">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M12 12v6"/><path d="M9 15h6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Navegação (44px) -->
+      <div class="nav-bar">
+        <div class="nav-controls">
+          <button id="btn-vertical-tabs" class="icon-btn" data-i18n-title="vertical_tabs_tip" data-i18n-aria="vertical_tabs_tip" title="Alternar abas verticais" aria-label="Alternar abas verticais">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+          </button>
+          <button id="btn-back" class="icon-btn" data-i18n-title="back" data-i18n-aria="back" title="Voltar" aria-label="Voltar" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button id="btn-forward" class="icon-btn" data-i18n-title="forward" data-i18n-aria="forward" title="Avançar" aria-label="Avançar" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button id="btn-reload" class="icon-btn" data-i18n-title="reload_tip" data-i18n-aria="reload_tip" title="Recarregar (F5)" aria-label="Recarregar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button id="btn-home" class="icon-btn" data-i18n-title="home" data-i18n-aria="home" title="Início" aria-label="Início">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </button>
+        </div>
+
+        <form id="omnibox-form" class="omnibox">
+          <span id="omnibox-security" class="omnibox-icon" title="Conexão segura">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <input id="omnibox-input" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="omnibox_ph" placeholder="Pesquisar ou digitar endereço" />
+          <button type="button" id="btn-zoom-reset" class="zoom-chip hidden" data-i18n-title="zoom_reset_tip" title="Restaurar zoom (Ctrl+0)">100%</button>
+          <kbd class="kbd omnibox-kbd">Ctrl K</kbd>
+          <button type="button" id="btn-bookmark" class="icon-btn icon-btn-sm omnibox-star" data-i18n-title="bookmark_page" data-i18n-aria="bookmark_page" title="Favoritar página" aria-label="Favoritar página">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+        </form>
+
+        <div class="toolbar-controls">
+          <!-- Escudo AdBlock -->
+          <button id="btn-shields" class="tool-btn" data-i18n-title="adblock_shield" title="Escudo AdBlock">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="shields-badge" class="mono-count">0</span>
+          </button>
+
+          <div class="toolbar-sep"></div>
+
+          <!-- Modo Escuro no Site -->
+          <button id="btn-site-dark" class="icon-btn" data-i18n-title="site_dark_tip" data-i18n-aria="site_dark_tip" title="Modo escuro neste site" aria-label="Modo escuro neste site">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" opacity="0.28"/></svg>
+          </button>
+
+          <!-- Traduzir página -->
+          <button id="btn-translate" class="icon-btn" data-i18n-title="translate_tip" data-i18n-aria="translate_tip" title="Traduzir página (vários idiomas)" aria-label="Traduzir página">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+          </button>
+
+          <!-- Tela Dividida -->
+          <button id="btn-split" class="icon-btn" data-i18n-title="split_tip" data-i18n-aria="split_view" title="Tela dividida (2 sites lado a lado)" aria-label="Tela dividida">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          </button>
+
+          <!-- Picture-in-Picture -->
+          <button id="btn-pip" class="icon-btn" data-i18n-title="pip_tip" data-i18n-aria="pip_tip" title="Picture-in-Picture (vídeo flutuante)" aria-label="Picture-in-Picture">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><rect width="8" height="5" x="12" y="12" rx="1"/></svg>
+          </button>
+
+          <!-- Captura de tela -->
+          <button id="btn-screenshot" class="icon-btn" data-i18n-title="screenshot_tip" data-i18n-aria="screenshot_tip" title="Copiar captura de tela para Ctrl+V (Ctrl+Shift+S)" aria-label="Copiar captura de tela">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          </button>
+
+          <!-- Senhas -->
+          <button id="btn-passwords" class="icon-btn" data-i18n-title="passwords_tip" data-i18n-aria="passwords_tip" title="Cofre de senhas" aria-label="Cofre de senhas">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+          </button>
+
+          <!-- Bloco de Notas -->
+          <button id="btn-notes" class="icon-btn" data-i18n-title="notes_tip" data-i18n-aria="notes_tip" title="Bloco de notas" aria-label="Bloco de notas">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/><path d="M7 13h10"/><path d="M7 17h6"/></svg>
+          </button>
+
+          <div class="toolbar-sep"></div>
+
+          <!-- Downloads -->
+          <button id="btn-downloads" class="icon-btn" data-i18n-title="downloads_tip" data-i18n-aria="downloads" title="Downloads (Ctrl+J)" aria-label="Downloads">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="dl-indicator" class="indicator-dot hidden"></span>
+          </button>
+
+          <!-- Histórico -->
+          <button id="btn-history" class="icon-btn" data-i18n-title="history_tip" data-i18n-aria="history" title="Histórico (Ctrl+H)" aria-label="Histórico">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </button>
+
+          <!-- Configurações -->
+          <button id="btn-settings" class="icon-btn" data-i18n-title="settings" data-i18n-aria="settings" title="Configurações" aria-label="Configurações">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Favoritos (32px) -->
+      <div id="bookmarks-bar" class="bookmarks-bar"></div>
+
+      <!-- Barra de Tela Dividida (32px, só aparece quando Split View está ativo) -->
+      <div id="split-bar" class="split-bar hidden">
+        <span class="split-label"><span data-i18n="split_view">Tela dividida</span> · <strong id="split-left-name"></strong> | <strong id="split-right-name"></strong></span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="btn-split-swap" class="btn btn-sm" data-i18n="split_swap">Trocar lados</button>
+          <button id="btn-split-close" class="btn btn-sm" data-i18n="split_close">Fechar divisão</button>
+        </div>
+      </div>
+
+      <!-- Barra de Tradução Multilíngua (38px quando visível) -->
+      <div id="translate-bar" class="split-bar hidden">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <span class="split-label" data-i18n="translate_to">Traduzir página para</span>
+          <select id="translate-lang" class="input" style="height:26px;padding:0 8px;font-size:12px;width:156px">
+            <option value="pt" data-i18n="lang_pt">Português</option>
+            <option value="en" data-i18n="lang_en">Inglês</option>
+            <option value="es" data-i18n="lang_es">Espanhol</option>
+            <option value="fr" data-i18n="lang_fr">Francês</option>
+            <option value="de" data-i18n="lang_de">Alemão</option>
+            <option value="it" data-i18n="lang_it">Italiano</option>
+            <option value="ja" data-i18n="lang_ja">Japonês</option>
+            <option value="ko" data-i18n="lang_ko">Coreano</option>
+            <option value="zh-CN" data-i18n="lang_zh">Chinês (Simplificado)</option>
+            <option value="ru" data-i18n="lang_ru">Russo</option>
+            <option value="ar" data-i18n="lang_ar">Árabe</option>
+            <option value="nl" data-i18n="lang_nl">Holandês</option>
+            <option value="pl" data-i18n="lang_pl">Polonês</option>
+            <option value="tr" data-i18n="lang_tr">Turco</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button id="btn-translate-go" class="btn btn-sm btn-primary" data-i18n="translate_btn">Traduzir</button>
+          <button id="btn-translate-orig" class="btn btn-sm" data-i18n="original_btn">Original</button>
+          <button id="btn-translate-close" class="icon-btn icon-btn-sm" data-i18n-title="close_esc" data-i18n-aria="close" title="Fechar (Esc)" aria-label="Fechar">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card organizado para Salvar Senha (aparece só ao detectar login) -->
+      <div id="save-pass-bar" class="save-pass-banner hidden">
+        <div class="save-pass-card">
+          <div class="save-pass-head">
+            <div class="save-pass-title-row">
+              <span class="save-pass-icon">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+              </span>
+              <span id="save-pass-label" class="save-pass-title" data-i18n="save_pass_default">Salvar senha no Cofre Aegis?</span>
+              <span class="meta-tag">DPAPI</span>
+            </div>
+            <button type="button" id="btn-save-pass-x" class="icon-btn icon-btn-sm" data-i18n-title="close_esc" data-i18n-aria="close" title="Fechar (Esc)" aria-label="Fechar">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+          <div class="save-pass-fields">
+            <label class="save-pass-field">
+              <span data-i18n="user_or_email">Usuário ou e-mail</span>
+              <input id="save-pass-user" class="input" type="text" autocomplete="off" />
+            </label>
+            <label class="save-pass-field">
+              <span data-i18n="password">Senha</span>
+              <div class="save-pass-secret-wrap">
+                <input id="save-pass-secret" class="input mono" type="password" autocomplete="off" />
+                <button type="button" id="btn-save-pass-eye" class="icon-btn icon-btn-sm" data-i18n-title="show_hide_pass" data-i18n-aria="show_hide_pass" title="Mostrar ou ocultar senha" aria-label="Mostrar senha">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </label>
+            <div class="save-pass-actions">
+              <button type="button" id="btn-save-pass-no" class="btn btn-sm" data-i18n="not_now">Agora não</button>
+              <button type="button" id="btn-save-pass-yes" class="btn btn-sm btn-primary" data-i18n="save_password">Salvar senha</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Busca na Página (Ctrl+F, 40px quando visível) -->
+      <div id="find-bar" class="find-bar hidden">
+        <span class="omnibox-icon">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input id="find-input" class="input" type="text" data-i18n-ph="find_ph" placeholder="Buscar nesta página" />
+        <button id="btn-find-prev" class="btn btn-sm" data-i18n="prev" data-i18n-title="prev" title="Anterior">Anterior</button>
+        <button id="btn-find-next" class="btn btn-sm" data-i18n="next" data-i18n-title="next" title="Próximo">Próximo</button>
+        <button id="btn-find-close" class="icon-btn icon-btn-sm" data-i18n-title="close_esc" data-i18n-aria="close" title="Fechar (Esc)" aria-label="Fechar busca">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Barra de carregamento ultrafina (2px) -->
+      <div id="page-load-bar" class="page-load-bar" aria-hidden="true"></div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="workspace">
+      <aside id="vertical-tabs-rail" class="vertical-tabs-rail hidden">
+        <div class="vtabs-header">
+          <div class="vtabs-brand">
+            <span class="vtabs-logo">
+              <img class="brand-logo-img" src="__AEGIS_LOGO_URI__" alt="Aegis" width="20" height="20" />
+            </span>
+            <span>Aegis</span>
+          </div>
+          <span id="vtabs-count" class="card-sub mono">1</span>
+        </div>
+        <div id="vtabs-workspaces" class="vtabs-workspaces"></div>
+        <div id="vtabs-list" class="vtabs-list" role="tablist"></div>
+        <div class="vtabs-footer">
+          <button id="vbtn-new-tab" class="btn btn-sm btn-block" data-i18n="new_tab">Nova aba</button>
+          <button id="vbtn-new-incognito" class="icon-btn icon-btn-sm" data-i18n-title="new_incognito" data-i18n-aria="new_incognito" title="Nova aba anônima" aria-label="Nova aba anônima">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main id="internal-page" class="internal-page"></main>
+      <aside id="sidebar" class="sidebar hidden"></aside>
+    </div>
+
+    <!-- Paleta de Comandos (Ctrl+K) -->
+    <div id="cmd-backdrop" class="cmd-backdrop hidden">
+      <div class="cmd-modal" role="dialog" aria-label="Comandos rápidos">
+        <div class="cmd-input-row">
+          <span class="omnibox-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input id="cmd-input" type="text" data-i18n-ph="cmd_ph" placeholder="Buscar abas, espaços de trabalho ou comandos" autocomplete="off" />
+          <kbd class="kbd">Esc</kbd>
+        </div>
+        <div id="cmd-list" class="cmd-list"></div>
+      </div>
+    </div>
+
+    <!-- Modal Limpar Dados de Navegação (Ctrl+Shift+Delete) -->
+    <div id="clear-data-backdrop" class="cmd-backdrop hidden">
+      <div class="cmd-modal clear-modal" role="dialog" aria-label="Limpar dados de navegação">
+        <div class="sidebar-header">
+          <div class="sidebar-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <span data-i18n="clear_data_title">Limpar dados de navegação</span>
+          </div>
+          <button id="btn-clear-close" class="icon-btn icon-btn-sm" data-i18n-title="close_esc" data-i18n-aria="close" title="Fechar (Esc)" aria-label="Fechar">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="clear-modal-body">
+          <div class="card-row">
+            <span class="list-title" data-i18n="period">Período</span>
+            <select id="clear-range" class="input" style="width:184px">
+              <option value="1h" data-i18n="range_1h">Última hora</option>
+              <option value="24h" data-i18n="range_24h">Últimas 24 horas</option>
+              <option value="7d" data-i18n="range_7d">Últimos 7 dias</option>
+              <option value="all" data-i18n="range_all" selected>Todo o período</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <label class="check-label"><input type="checkbox" id="clear-opt-history" checked /><span data-i18n="clear_opt_history">Histórico de navegação</span></label>
+          <label class="check-label"><input type="checkbox" id="clear-opt-cache" checked /><span data-i18n="clear_opt_cache">Cache e arquivos temporários</span></label>
+          <label class="check-label"><input type="checkbox" id="clear-opt-cookies" checked /><span data-i18n="clear_opt_cookies">Cookies e logins ativos de sites</span></label>
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" id="btn-clear-cancel" class="btn" data-i18n="cancel">Cancelar</button>
+            <button type="button" id="btn-clear-confirm" class="btn btn-primary" data-i18n="clear_now">Limpar agora</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu de contexto das abas -->
+    <div id="tab-context-menu" class="context-menu hidden"></div>
+
+    <!-- Notificações -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script>
+/*__AEGIS_I18N__*/
+/*__AEGIS_JS__*/
+  </script>
+</body>
+</html>
