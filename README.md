@@ -26,14 +26,14 @@
   </p>
 
   <p>
-    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe">
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-WindowsSetup-v1.4.0.exe">
       <img src="https://img.shields.io/badge/Download-Windows%20Setup%20(3.6%20MB)-10b981?style=for-the-badge" alt="Download Windows Setup" />
     </a>
     <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4-Linux-x86_64.tar.gz">
-      <img src="https://img.shields.io/badge/Download-Linux%20x86__64-27272a?style=for-the-badge" alt="Download Linux" />
+      <img src="https://img.shields.io/badge/Download-Linux%20(1.54%20MB)-27272a?style=for-the-badge" alt="Download Linux" />
     </a>
     <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4.0-Android.apk">
-      <img src="https://img.shields.io/badge/Download-Android%20APK-27272a?style=for-the-badge" alt="Download Android APK" />
+      <img src="https://img.shields.io/badge/Download-Android%20APK%20(1.55%20MB)-27272a?style=for-the-badge" alt="Download Android APK" />
     </a>
   </p>
 </div>
@@ -133,7 +133,7 @@ Aegis Browser applies defense-in-depth hardening without adding background proce
 ## Download & Installation
 
 ### Windows (Recommended Installer)
-1. Download [**`AegisBrowser-Setup-v1.4.0.exe`**](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe) (`3.6 MB`) from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
+1. Download [**`AegisBrowser-WindowsSetup-v1.4.0.exe`**](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-WindowsSetup-v1.4.0.exe) (`3.6 MB`) from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
 2. Double-click it and click **Install** — no admin privileges required. It adds Start Menu and Desktop shortcuts, registers Aegis in Windows Default Apps, and includes a clean native uninstaller in **Installed Apps**.
 
 > **Note about Windows SmartScreen:** Because Aegis is an independent open-source project without a paid EV code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info** → **Run anyway**, or audit and compile the full source code yourself below.
