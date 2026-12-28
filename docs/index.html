@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis Browser — Native browser in Rust for Windows, Linux and Android</title>
+  <meta name="description" content="Ultra-lightweight open-source browser built in Rust and Kotlin. 3.6 MB Windows installer, built-in AdBlock, SponsorBlock, Split View, encrypted password vault, and 6 languages." />
+  <meta property="og:title" content="Aegis Browser" />
+  <meta property="og:description" content="A 3.6 MB native browser in Rust and Kotlin with AdBlock, SponsorBlock, Split View, and encrypted passwords." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://pedronobertobezzera-gif.github.io/aegis-browser/aegis_logo.png" />
+  <link rel="icon" type="image/png" href="aegis_logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0e10;
+      --surface: #141619;
+      --surface-2: #1b1e22;
+      --surface-3: #22262c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(16, 185, 129, 0.32);
+      --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: rgba(13, 14, 16, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a {
+      transition: color 140ms var(--ease);
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--text);
+      outline: none;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .lang-btn.active {
+      background-color: var(--surface-3);
+      color: var(--text);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background-color: var(--text);
+      color: var(--bg);
+      font-size: 14px;
+      font-weight: 500;
+      transition: opacity 140ms var(--ease);
+    }
+
+    .nav-cta:hover {
+      opacity: 0.9;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 80px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .hero-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .hero-lead {
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 480px;
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 10px;
+      background-color: var(--text);
+      color: var(--bg);
+      font-size: 15px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: opacity 140ms var(--ease), transform 120ms var(--ease);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 10px;
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .hero-subnote {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+    }
+
+    .hero-subnote a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .hero-subnote a:hover {
+      color: var(--text);
+    }
+
+    /* Realistic Browser Preview Window (Hero Moment) */
+    .browser-window {
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .bw-tabbar {
+      height: 40px;
+      background-color: #101214;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    .bw-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .bw-tab {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .bw-tab.active {
+      background-color: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .bw-tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .bw-tab-dot.muted {
+      background-color: var(--text-muted);
+    }
+
+    .bw-win-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+
+    .bw-toolbar {
+      height: 44px;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+    }
+
+    .bw-nav-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .bw-omnibox {
+      flex: 1;
+      height: 30px;
+      background-color: #0e1012;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .bw-omnibox-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bw-shield {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    .bw-progress {
+      height: 2px;
+      background-color: var(--surface-2);
+      position: relative;
+    }
+
+    .bw-progress-fill {
+      width: 100%;
+      height: 100%;
+      background-color: var(--accent);
+      opacity: 0.45;
+    }
+
+    .bw-viewport {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      background-color: #0f1114;
+    }
+
+    .bw-pane {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bw-pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bw-pane-title {
+      color: var(--text);
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .bw-metric-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .bw-metric-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .bw-metric-val.accent {
+      color: var(--accent);
+    }
+
+    .bw-cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bw-cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background-color: var(--surface-2);
+    }
+
+    .bw-cmd-row.selected {
+      background-color: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background-color: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 2px 6px;
+      line-height: 1.2;
+    }
+
+    /* Sections */
+    section {
+      padding: 80px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 620px;
+      margin-bottom: 40px;
+    }
+
+    h2 {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    /* Benchmarks (Second Moment) */
+    .bench-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .bench-group {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .bench-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .bench-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 92px;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .bar-name {
+      color: var(--text-secondary);
+    }
+
+    .bar-name.aegis {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .bar-track {
+      height: 8px;
+      background-color: var(--surface-2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background-color: #3f444d;
+    }
+
+    .bar-fill.aegis {
+      background-color: var(--accent);
+    }
+
+    .bar-num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .bar-num.aegis {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .stats-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stat-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .stat-value.accent {
+      color: var(--accent);
+    }
+
+    .stat-compare {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .footnote {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feature-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .feature-head svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Downloads */
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .dl-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color 160ms var(--ease);
+    }
+
+    .dl-card.recommended {
+      border-color: var(--accent-border);
+      background-color: #151918;
+    }
+
+    .dl-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dl-os-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dl-os {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .dl-tag {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .dl-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .dl-file {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 40px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      background-color: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      transition: background-color 140ms var(--ease), opacity 140ms var(--ease);
+    }
+
+    .dl-btn:hover {
+      background-color: var(--surface-3);
+    }
+
+    .dl-card.recommended .dl-btn {
+      background-color: var(--text);
+      color: var(--bg);
+      border-color: transparent;
+    }
+
+    .dl-card.recommended .dl-btn:hover {
+      opacity: 0.9;
+    }
+
+    .smartscreen-note {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .smartscreen-note svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .smartscreen-note strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .smartscreen-note a {
+      color: var(--text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Footer */
+    footer {
+      padding: 32px 0 48px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    /* Focus rings */
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .bench-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .features-grid,
+      .download-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        padding: 40px 0 56px;
+      }
+
+      section {
+        padding: 56px 0;
+      }
+
+      .bw-viewport,
+      .features-grid,
+      .download-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 92px 1fr 78px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <img src="aegis_logo.png" alt="Aegis Browser" />
+        <span>Aegis Browser</span>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#benchmarks" data-i18n="nav_benchmarks">Benchmarks</a>
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#download" data-i18n="nav_download">Download</a>
+        <a href="https://github.com/pedronobertobezzera-gif/aegis-browser" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="btn-lang-en" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" id="btn-lang-pt" data-lang="pt">PT</button>
+        </div>
+        <a href="#download" class="nav-cta" data-i18n="nav_cta">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-meta">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span class="mono tabular">v1.4.0</span>
+            <span>·</span>
+            <span data-i18n="hero_meta">Open source · MIT License</span>
+          </div>
+          <h1 data-i18n="hero_title">A native browser that leaves your RAM alone</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Built in Rust for Windows and Linux, and Kotlin for Android. Ships with AdBlock, YouTube SponsorBlock, Split View, per-tab audio control, and an encrypted password vault in a 3.6 MB installer.
+          </p>
+          <div class="hero-actions">
+            <a id="hero-primary-btn" href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe" class="btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span id="hero-primary-label" data-i18n="hero_dl_win">Download for Windows</span>
+            </a>
+            <a href="https://github.com/pedronobertobezzera-gif/aegis-browser" target="_blank" rel="noopener" class="btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              <span data-i18n="hero_source">View source</span>
+            </a>
+          </div>
+          <div class="hero-subnote">
+            <span data-i18n="hero_platforms">Also available for</span>
+            <a href="#download">Linux (x86_64)</a>
+            <a href="#download">Android 7.0+</a>
+            <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest" target="_blank" rel="noopener" data-i18n="hero_all_files">All release files</a>
+          </div>
+        </div>
+
+        <div class="browser-window" aria-label="Aegis Browser interface preview">
+          <div class="bw-tabbar">
+            <div class="bw-tabs">
+              <div class="bw-tab active">
+                <span class="bw-tab-dot"></span>
+                <span>docs.rs · Aegis</span>
+              </div>
+              <div class="bw-tab">
+                <span class="bw-tab-dot muted"></span>
+                <span>YouTube</span>
+              </div>
+              <div class="bw-tab">
+                <span class="bw-tab-dot muted"></span>
+                <span>GitHub</span>
+              </div>
+            </div>
+            <div class="bw-win-controls" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+          </div>
+          <div class="bw-toolbar">
+            <div class="bw-nav-icons" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="15 18 9 12 15 6"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </div>
+            <div class="bw-omnibox">
+              <div class="bw-omnibox-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span class="mono">github.com/pedronobertobezzera-gif/aegis-browser</span>
+              </div>
+              <span class="bw-shield mono tabular">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                18
+              </span>
+            </div>
+          </div>
+          <div class="bw-progress"><div class="bw-progress-fill"></div></div>
+          <div class="bw-viewport">
+            <div class="bw-pane">
+              <div class="bw-pane-head">
+                <span class="bw-pane-title" data-i18n="pv_left_title">Session footprint</span>
+                <span class="mono">Win11 x64</span>
+              </div>
+              <div class="bw-metric-row">
+                <span data-i18n="pv_installer">Installer size</span>
+                <span class="bw-metric-val accent tabular">3.6 MB</span>
+              </div>
+              <div class="bw-metric-row">
+                <span data-i18n="pv_binary">Core executable</span>
+                <span class="bw-metric-val tabular">2.77 MB</span>
+              </div>
+              <div class="bw-metric-row">
+                <span data-i18n="pv_ram">Measured private RAM</span>
+                <span class="bw-metric-val tabular">~214 MB</span>
+              </div>
+              <div class="bw-metric-row">
+                <span data-i18n="pv_launch">Warm launch</span>
+                <span class="bw-metric-val tabular">~68 ms</span>
+              </div>
+            </div>
+
+            <div class="bw-pane">
+              <div class="bw-pane-head">
+                <span class="bw-pane-title" data-i18n="pv_right_title">Command palette</span>
+                <span class="kbd">Ctrl+K</span>
+              </div>
+              <div class="bw-cmd-list">
+                <div class="bw-cmd-row selected">
+                  <span data-i18n="pv_cmd_split">Split View · Link Peek</span>
+                  <span class="kbd">Shift+Click</span>
+                </div>
+                <div class="bw-cmd-row">
+                  <span data-i18n="pv_cmd_vol">Tab volume · 150%</span>
+                  <span class="mono tabular">0–200%</span>
+                </div>
+                <div class="bw-cmd-row">
+                  <span data-i18n="pv_cmd_sb">SponsorBlock · Active</span>
+                  <span class="mono">YT</span>
+                </div>
+                <div class="bw-cmd-row">
+                  <span data-i18n="pv_cmd_bm">Bookmarks bar</span>
+                  <span class="kbd">Ctrl+Shift+B</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="bench_title">Measured against mainstream Chromium browsers</h2>
+          <p class="section-desc" data-i18n="bench_desc">
+            Instead of shipping another 1 GB copy of Chromium, Aegis uses the native OS rendering engine and keeps the browser shell, AdBlock, downloads, and vault in lean compiled Rust.
+          </p>
+        </div>
+
+        <div class="bench-layout">
+          <div class="card bench-group">
+            <div>
+              <div class="bench-item-head">
+                <span data-i18n="bench_disk">Disk footprint (installed)</span>
+                <span class="mono tabular" style="font-size:12px;color:var(--text-muted)">MB</span>
+              </div>
+              <div class="bench-bars">
+                <div class="bar-row">
+                  <span class="bar-name aegis">Aegis v1.4</span>
+                  <div class="bar-track"><div class="bar-fill aegis" style="width: 1.5%"></div></div>
+                  <span class="bar-num aegis tabular">2.77 MB</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-name">Brave</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 95%"></div></div>
+                  <span class="bar-num tabular">~1,113 MB</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-name">Edge</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 100%"></div></div>
+                  <span class="bar-num tabular">~1,169 MB</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="bench-item-head">
+                <span data-i18n="bench_ram">Private RAM (comparable session)</span>
+                <span class="mono tabular" style="font-size:12px;color:var(--text-muted)">MB</span>
+              </div>
+              <div class="bench-bars">
+                <div class="bar-row">
+                  <span class="bar-name aegis">Aegis v1.4</span>
+                  <div class="bar-track"><div class="bar-fill aegis" style="width: 24%"></div></div>
+                  <span class="bar-num aegis tabular">~214 MB</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-name">Brave</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 100%"></div></div>
+                  <span class="bar-num tabular">~878 MB</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="bench-item-head">
+                <span data-i18n="bench_launch">Warm window launch</span>
+                <span class="mono tabular" style="font-size:12px;color:var(--text-muted)">ms</span>
+              </div>
+              <div class="bench-bars">
+                <div class="bar-row">
+                  <span class="bar-name aegis">Aegis v1.4</span>
+                  <div class="bar-track"><div class="bar-fill aegis" style="width: 18%"></div></div>
+                  <span class="bar-num aegis tabular">~68 ms</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-name">Brave</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 100%"></div></div>
+                  <span class="bar-num tabular">~385 ms</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-stack">
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="stat_proc_label">Active processes</span>
+              <span class="stat-value accent tabular">7</span>
+              <span class="stat-compare" data-i18n="stat_proc_cmp">vs 14 in Brave under the same test</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="stat_lang_label">Built-in UI languages</span>
+              <span class="stat-value tabular">6</span>
+              <span class="stat-compare" data-i18n="stat_lang_cmp">EN, PT-BR, ES, FR, DE, JA with live switching</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="stat_plat_label">Supported platforms</span>
+              <span class="stat-value tabular">3</span>
+              <span class="stat-compare" data-i18n="stat_plat_cmp">Windows 10/11, Linux x86_64, Android 7.0+</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="footnote" data-i18n="bench_note">
+          Measurements were taken locally on a single Windows 11 x64 machine during comparable sessions. Real memory usage varies depending on open tabs and websites.
+        </p>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="feat_title">Built-in tools without extension bloat</h2>
+          <p class="section-desc" data-i18n="feat_desc">
+            Every feature runs natively or on demand so idle tabs and unused tools cost nothing.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span data-i18n="f1_t">Native AdBlock and SponsorBlock</span>
+            </div>
+            <p data-i18n="f1_d">Blocks ads and trackers in Rust before they load, hides cookie popups, cleans tracking URLs, and skips sponsored YouTube segments automatically.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+              <span data-i18n="f2_t">Split View and Link Peek</span>
+            </div>
+            <p data-i18n="f2_d">Compare two websites side by side in one window, or hold Shift and click any link to open it alongside your current page.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span data-i18n="f3_t">Encrypted password vault</span>
+            </div>
+            <p data-i18n="f3_d">Saves credentials locally using Windows DPAPI, Linux Encrypt-then-MAC, or Android Keystore AES-256-GCM, with 1-click autofill and CSV import.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span data-i18n="f4_t">Per-tab volume boost</span>
+            </div>
+            <p data-i18n="f4_d">Adjust audio per tab from 0% to 200%, mute noisy tabs directly, and pop videos into floating Picture-in-Picture in one click.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span data-i18n="f5_t">Per-site dark mode and translation</span>
+            </div>
+            <p data-i18n="f5_d">Force dark mode on light-only sites while preserving real image colors, or translate full pages across 14 languages on demand.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="f6_t">8-connection downloads</span>
+            </div>
+            <p data-i18n="f6_d">Segmented HTTP Range downloader with pause, resume, persistent history, risk alerts, and an optional override when you trust a file.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="dl_title">Download Aegis Browser v1.4.0</h2>
+          <p class="section-desc" data-i18n="dl_desc">
+            Direct builds from GitHub Releases. Free, open source, no account required.
+          </p>
+        </div>
+
+        <div class="download-grid">
+          <div class="dl-card" id="card-windows">
+            <div class="dl-top">
+              <div class="dl-os-row">
+                <span class="dl-os">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+                  Windows
+                </span>
+                <span class="dl-tag" id="tag-windows" style="display:none" data-i18n="dl_detected">Detected</span>
+              </div>
+              <p class="dl-meta" data-i18n="dl_win_meta">Windows 10 / 11 (64-bit) · Native installer, no admin needed</p>
+              <span class="dl-file">AegisBrowser-Setup-v1.4.0.exe · 3.6 MB</span>
+            </div>
+            <a class="dl-btn" href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe" data-i18n="dl_win_btn">Download installer</a>
+          </div>
+
+          <div class="dl-card" id="card-linux">
+            <div class="dl-top">
+              <div class="dl-os-row">
+                <span class="dl-os">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  Linux
+                </span>
+                <span class="dl-tag" id="tag-linux" style="display:none" data-i18n="dl_detected">Detected</span>
+              </div>
+              <p class="dl-meta" data-i18n="dl_lin_meta">x86_64 · GTK3 + WebKitGTK 4.1 (Wayland &amp; X11)</p>
+              <span class="dl-file">AegisBrowser-v1.4-Linux-x86_64.tar.gz</span>
+            </div>
+            <a class="dl-btn" href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4-Linux-x86_64.tar.gz" data-i18n="dl_lin_btn">Download tarball</a>
+          </div>
+
+          <div class="dl-card" id="card-android">
+            <div class="dl-top">
+              <div class="dl-os-row">
+                <span class="dl-os">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                  Android
+                </span>
+                <span class="dl-tag" id="tag-android" style="display:none" data-i18n="dl_detected">Detected</span>
+              </div>
+              <p class="dl-meta" data-i18n="dl_and_meta">Android 7.0+ · Bottom bar, AdBlock, Keystore vault</p>
+              <span class="dl-file">AegisBrowser-v1.4.0-Android.apk</span>
+            </div>
+            <a class="dl-btn" href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4.0-Android.apk" data-i18n="dl_and_btn">Download APK</a>
+          </div>
+        </div>
+
+        <div class="smartscreen-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <div>
+            <strong data-i18n="ss_title">Note about Windows SmartScreen:</strong>
+            <span data-i18n="ss_body">Because Aegis is an independent open-source release without a paid EV code-signing certificate, Windows may show "Windows protected your PC" on first run. Click "More info" then "Run anyway", or inspect and compile the full source code yourself on</span>
+            <a href="https://github.com/pedronobertobezzera-gif/aegis-browser" target="_blank" rel="noopener">GitHub</a>.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Aegis Browser · MIT License</span>
+      <div class="footer-links">
+        <a href="https://github.com/pedronobertobezzera-gif/aegis-browser" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases" target="_blank" rel="noopener" data-i18n="ft_releases">Releases</a>
+        <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/issues" target="_blank" rel="noopener" data-i18n="ft_issues">Report an issue</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const COPY = {
+        en: {
+          nav_benchmarks: "Benchmarks",
+          nav_features: "Features",
+          nav_download: "Download",
+          nav_cta: "Download",
+          hero_meta: "Open source · MIT License",
+          hero_title: "A native browser that leaves your RAM alone",
+          hero_lead: "Built in Rust for Windows and Linux, and Kotlin for Android. Ships with AdBlock, YouTube SponsorBlock, Split View, per-tab audio control, and an encrypted password vault in a 3.6 MB installer.",
+          hero_dl_win: "Download for Windows",
+          hero_dl_lin: "Download for Linux",
+          hero_dl_and: "Download for Android",
+          hero_source: "View source",
+          hero_platforms: "Also available for",
+          hero_all_files: "All release files",
+          pv_left_title: "Session footprint",
+          pv_installer: "Installer size",
+          pv_binary: "Core executable",
+          pv_ram: "Measured private RAM",
+          pv_launch: "Warm launch",
+          pv_right_title: "Command palette",
+          pv_cmd_split: "Split View · Link Peek",
+          pv_cmd_vol: "Tab volume · 150%",
+          pv_cmd_sb: "SponsorBlock · Active",
+          pv_cmd_bm: "Bookmarks bar",
+          bench_title: "Measured against mainstream Chromium browsers",
+          bench_desc: "Instead of shipping another 1 GB copy of Chromium, Aegis uses the native OS rendering engine and keeps the browser shell, AdBlock, downloads, and vault in lean compiled Rust.",
+          bench_disk: "Disk footprint (installed)",
+          bench_ram: "Private RAM (comparable session)",
+          bench_launch: "Warm window launch",
+          stat_proc_label: "Active processes",
+          stat_proc_cmp: "vs 14 in Brave under the same test",
+          stat_lang_label: "Built-in UI languages",
+          stat_lang_cmp: "EN, PT-BR, ES, FR, DE, JA with live switching",
+          stat_plat_label: "Supported platforms",
+          stat_plat_cmp: "Windows 10/11, Linux x86_64, Android 7.0+",
+          bench_note: "Measurements were taken locally on a single Windows 11 x64 machine during comparable sessions. Real memory usage varies depending on open tabs and websites.",
+          feat_title: "Built-in tools without extension bloat",
+          feat_desc: "Every feature runs natively or on demand so idle tabs and unused tools cost nothing.",
+          f1_t: "Native AdBlock and SponsorBlock",
+          f1_d: "Blocks ads and trackers in Rust before they load, hides cookie popups, cleans tracking URLs, and skips sponsored YouTube segments automatically.",
+          f2_t: "Split View and Link Peek",
+          f2_d: "Compare two websites side by side in one window, or hold Shift and click any link to open it alongside your current page.",
+          f3_t: "Encrypted password vault",
+          f3_d: "Saves credentials locally using Windows DPAPI, Linux Encrypt-then-MAC, or Android Keystore AES-256-GCM, with 1-click autofill and CSV import.",
+          f4_t: "Per-tab volume boost",
+          f4_d: "Adjust audio per tab from 0% to 200%, mute noisy tabs directly, and pop videos into floating Picture-in-Picture in one click.",
+          f5_t: "Per-site dark mode and translation",
+          f5_d: "Force dark mode on light-only sites while preserving real image colors, or translate full pages across 14 languages on demand.",
+          f6_t: "8-connection downloads",
+          f6_d: "Segmented HTTP Range downloader with pause, resume, persistent history, risk alerts, and an optional override when you trust a file.",
+          dl_title: "Download Aegis Browser v1.4.0",
+          dl_desc: "Direct builds from GitHub Releases. Free, open source, no account required.",
+          dl_detected: "Detected",
+          dl_win_meta: "Windows 10 / 11 (64-bit) · Native installer, no admin needed",
+          dl_win_btn: "Download installer",
+          dl_lin_meta: "x86_64 · GTK3 + WebKitGTK 4.1 (Wayland & X11)",
+          dl_lin_btn: "Download tarball",
+          dl_and_meta: "Android 7.0+ · Bottom bar, AdBlock, Keystore vault",
+          dl_and_btn: "Download APK",
+          ss_title: "Note about Windows SmartScreen:",
+          ss_body: "Because Aegis is an independent open-source release without a paid EV code-signing certificate, Windows may show \"Windows protected your PC\" on first run. Click \"More info\" then \"Run anyway\", or inspect and compile the full source code yourself on",
+          ft_releases: "Releases",
+          ft_issues: "Report an issue"
+        },
+        pt: {
+          nav_benchmarks: "Desempenho",
+          nav_features: "Recursos",
+          nav_download: "Download",
+          nav_cta: "Baixar",
+          hero_meta: "Código aberto · Licença MIT",
+          hero_title: "Um navegador nativo que respeita sua memória RAM",
+          hero_lead: "Feito em Rust para Windows e Linux, e Kotlin para Android. Vem com AdBlock, SponsorBlock no YouTube, Tela Dividida, volume por aba e cofre de senhas criptografado em um instalador de 3,6 MB.",
+          hero_dl_win: "Baixar para Windows",
+          hero_dl_lin: "Baixar para Linux",
+          hero_dl_and: "Baixar para Android",
+          hero_source: "Ver código-fonte",
+          hero_platforms: "Também disponível para",
+          hero_all_files: "Todos os arquivos",
+          pv_left_title: "Consumo medido",
+          pv_installer: "Instalador",
+          pv_binary: "Executável principal",
+          pv_ram: "RAM privada medida",
+          pv_launch: "Abertura quente",
+          pv_right_title: "Paleta de comandos",
+          pv_cmd_split: "Tela Dividida · Link Peek",
+          pv_cmd_vol: "Volume da aba · 150%",
+          pv_cmd_sb: "SponsorBlock · Ativo",
+          pv_cmd_bm: "Barra de favoritos",
+          bench_title: "Comparado com navegadores Chromium tradicionais",
+          bench_desc: "Em vez de instalar outra cópia de 1 GB do Chromium, o Aegis usa o motor nativo do sistema e mantém interface, AdBlock, downloads e cofre compilados em Rust.",
+          bench_disk: "Espaço em disco (instalado)",
+          bench_ram: "RAM privada (sessão equivalente)",
+          bench_launch: "Tempo de abertura da janela",
+          stat_proc_label: "Processos ativos",
+          stat_proc_cmp: "contra 14 no Brave no mesmo teste",
+          stat_lang_label: "Idiomas integrados",
+          stat_lang_cmp: "PT-BR, EN, ES, FR, DE, JA sem reiniciar",
+          stat_plat_label: "Plataformas suportadas",
+          stat_plat_cmp: "Windows 10/11, Linux x86_64, Android 7.0+",
+          bench_note: "Medições feitas localmente em uma máquina Windows 11 x64 em sessões equivalentes. O uso real de memória varia conforme as abas e sites abertos.",
+          feat_title: "Recursos integrados sem pesar extensões",
+          feat_desc: "Tudo roda de forma nativa ou sob demanda para que abas paradas e funções desligadas não consumam recursos.",
+          f1_t: "AdBlock e SponsorBlock nativos",
+          f1_d: "Bloqueia anúncios e rastreadores em Rust antes de carregarem, oculta banners de cookies, limpa links e pula patrocínios no YouTube automaticamente.",
+          f2_t: "Tela Dividida e Link Peek",
+          f2_d: "Veja dois sites lado a lado na mesma janela ou segure Shift e clique em qualquer link para abri-lo ao lado da aba atual.",
+          f3_t: "Cofre de senhas criptografado",
+          f3_d: "Salva credenciais localmente com Windows DPAPI, Encrypt-then-MAC no Linux ou Android Keystore AES-256-GCM, com preenchimento rápido e importação CSV.",
+          f4_t: "Controle de volume por aba",
+          f4_d: "Ajuste o volume de cada aba de 0% a 200%, silencie abas barulhentas direto na guia e ative Picture-in-Picture em um clique.",
+          f5_t: "Modo escuro por site e tradução",
+          f5_d: "Aplique modo escuro em sites claros preservando as cores reais de fotos e vídeos, ou traduza páginas inteiras para 14 idiomas sob demanda.",
+          f6_t: "Downloads em 8 conexões",
+          f6_d: "Gerenciador segmentado com pausa, retomada, histórico persistente, alerta de arquivos de risco e opção de baixar mesmo assim quando confiar na origem.",
+          dl_title: "Baixe o Aegis Browser v1.4.0",
+          dl_desc: "Arquivos diretos do GitHub Releases. Gratuito, código aberto e sem precisar de conta.",
+          dl_detected: "Seu sistema",
+          dl_win_meta: "Windows 10 / 11 (64-bit) · Instalador nativo, sem pedir admin",
+          dl_win_btn: "Baixar instalador",
+          dl_lin_meta: "x86_64 · GTK3 + WebKitGTK 4.1 (Wayland e X11)",
+          dl_lin_btn: "Baixar pacote .tar.gz",
+          dl_and_meta: "Android 7.0+ · Barra inferior, AdBlock, cofre Keystore",
+          dl_and_btn: "Baixar APK",
+          ss_title: "Aviso sobre o SmartScreen do Windows:",
+          ss_body: "Como o Aegis é um projeto independente de código aberto sem certificado EV pago, o Windows pode exibir \"O Windows protegeu o computador\" na primeira vez. Clique em \"Mais informações\" e \"Executar assim mesmo\", ou confira e compile o código completo no",
+          ft_releases: "Versões",
+          ft_issues: "Reportar problema"
+        }
+      };
+
+      const URLS = {
+        windows: "https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe",
+        linux: "https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4-Linux-x86_64.tar.gz",
+        android: "https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4.0-Android.apk"
+      };
+
+      function detectOS() {
+        const ua = (navigator.userAgent || "").toLowerCase();
+        if (ua.includes("android")) return "android";
+        if (ua.includes("linux") && !ua.includes("android")) return "linux";
+        return "windows";
+      }
+
+      const detected = detectOS();
+      const cardEl = document.getElementById("card-" + detected);
+      const tagEl = document.getElementById("tag-" + detected);
+      if (cardEl) cardEl.classList.add("recommended");
+      if (tagEl) tagEl.style.display = "inline";
+
+      const heroBtn = document.getElementById("hero-primary-btn");
+      if (heroBtn && URLS[detected]) {
+        heroBtn.href = URLS[detected];
+      }
+
+      let currentLang = (navigator.language || "").toLowerCase().startsWith("pt") ? "pt" : "en";
+
+      function applyLang(lang) {
+        currentLang = lang === "pt" ? "pt" : "en";
+        document.documentElement.lang = currentLang === "pt" ? "pt-BR" : "en";
+        const dict = COPY[currentLang];
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.textContent = dict[key];
+        });
+        const heroLabel = document.getElementById("hero-primary-label");
+        if (heroLabel) {
+          const key = detected === "android" ? "hero_dl_and" : detected === "linux" ? "hero_dl_lin" : "hero_dl_win";
+          heroLabel.textContent = dict[key];
+        }
+        document.getElementById("btn-lang-en").classList.toggle("active", currentLang === "en");
+        document.getElementById("btn-lang-pt").classList.toggle("active", currentLang === "pt");
+      }
+
+      document.getElementById("btn-lang-en").addEventListener("click", () => applyLang("en"));
+      document.getElementById("btn-lang-pt").addEventListener("click", () => applyLang("pt"));
+      applyLang(currentLang);
+    })();
+  </script>
+</body>
+</html>

@@ -17,11 +17,24 @@
   </p>
 
   <p>
+    <a href="https://pedronobertobezzera-gif.github.io/aegis-browser/"><strong>Official Website</strong></a> •
     <a href="#download--installation">Download</a> •
     <a href="#benchmarks">Benchmarks</a> •
     <a href="#features">Features</a> •
     <a href="#security">Security</a> •
     <a href="#building-from-source">Build from Source</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe">
+      <img src="https://img.shields.io/badge/Download-Windows%20Setup%20(3.6%20MB)-10b981?style=for-the-badge" alt="Download Windows Setup" />
+    </a>
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4-Linux-x86_64.tar.gz">
+      <img src="https://img.shields.io/badge/Download-Linux%20x86__64-27272a?style=for-the-badge" alt="Download Linux" />
+    </a>
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-v1.4.0-Android.apk">
+      <img src="https://img.shields.io/badge/Download-Android%20APK-27272a?style=for-the-badge" alt="Download Android APK" />
+    </a>
   </p>
 </div>
 
@@ -31,7 +44,7 @@
 
 Modern browsers ship hundreds of megabytes of duplicated binaries, background updaters, bloatware feeds, and telemetry. **Aegis Browser** takes a different approach:
 
-- **Tiny footprint**: a single native Rust executable (`2.77 MB`, `1.51 MB` zipped) powered by the WebView2 engine already installed in Windows 10/11.
+- **Tiny footprint**: a single native Rust executable (`2.77 MB` core binary, `1.54 MB` portable ZIP, `3.6 MB` native Windows Setup installer) powered by the WebView2 engine already installed in Windows 10/11 — plus dedicated native builds for **Linux** (GTK3 + WebKitGTK 4.1) and **Android** (Kotlin + Android WebView).
 - **Zero bloat**: no crypto wallets, no news feeds, no background services, no account lock-in.
 - **Real everyday features**: everything power users actually install extensions for — AdBlock, SponsorBlock, Split View, per-tab volume boost, dark mode for any site, multi-language translation, and an encrypted password vault — engineered natively in Rust with minimal RAM overhead.
 
@@ -45,7 +58,7 @@ Measured locally on Windows 11 (x64) under comparable idle/browsing sessions:
 
 | Metric | Aegis Browser v1.4 | Brave | Microsoft Edge |
 | :--- | :---: | :---: | :---: |
-| **Disk Footprint** | **2.77 MB** (`1.51 MB` ZIP) | ~1,113 MB | ~1,169 MB |
+| **Disk Footprint** | **2.77 MB** (`1.54 MB` ZIP / `3.6 MB` Setup) | ~1,113 MB | ~1,169 MB |
 | **Active Processes** | **7** | 14 | — |
 | **Private RAM** | **~214 MB** | ~878 MB | — |
 | **Total Working Set** | **~340–357 MB** | ~1,380 MB | — |
@@ -66,7 +79,7 @@ Measured locally on Windows 11 (x64) under comparable idle/browsing sessions:
 - **Built-in AdBlock Engine**: blocks ad/tracker sub-resources in Rust before they load, with CSS cosmetic filtering, 1-click remote filter list updates, per-site allowlist, and custom domain rules.
 - **YouTube SponsorBlock**: automatically skips sponsored segments on `youtube.com/watch` with zero overhead on other sites.
 - **Anti-Cookie Banners & URL Cleaning**: hides intrusive cookie popups via lightweight CSS and automatically strips tracking query parameters (`utm_*`, `fbclid`, `gclid`, etc.).
-- **Clean Browser Identity**: strips Microsoft Edge branding from `User-Agent`, `Sec-CH-UA` Client Hints, `navigator.userAgentData`, error pages, password popups, and right-click context menus.
+- **Clean Browser Identity**: strips Microsoft Edge branding from `User-Agent`, `Sec-CH-UA` Client Hints, `navigator.userAgentData`, error pages, password popups, JavaScript dialogs (`alert`/`confirm`/`prompt`/`beforeunload`), and right-click context menus.
 - **True Incognito Tabs**: isolated in-memory WebView2 `InPrivate` sessions.
 
 ### Productivity & Quality of Life
@@ -120,8 +133,10 @@ Aegis Browser applies defense-in-depth hardening without adding background proce
 ## Download & Installation
 
 ### Windows (Recommended Installer)
-1. Go to the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page and download **`AegisBrowser-Setup-v1.4.0.exe`**.
+1. Download [**`AegisBrowser-Setup-v1.4.0.exe`**](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.0/AegisBrowser-Setup-v1.4.0.exe) (`3.6 MB`) from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
 2. Double-click it and click **Install** — no admin privileges required. It adds Start Menu and Desktop shortcuts, registers Aegis in Windows Default Apps, and includes a clean native uninstaller in **Installed Apps**.
+
+> **Note about Windows SmartScreen:** Because Aegis is an independent open-source project without a paid EV code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info** → **Run anyway**, or audit and compile the full source code yourself below.
 
 ### Windows Portable ZIP (Optional)
 Download **`AegisBrowser-v1.4-Windows-x64.zip`**, extract it, and run **`aegis-browser.exe`** directly without installing.
@@ -171,17 +186,20 @@ powershell -ExecutionPolicy Bypass -File .\installer\empacotar-release.ps1
 ```text
 aegis-browser/
 ├── assets/          # App icon (.ico), logo PNGs, and Windows resource file
-├── installer/       # Local installer, uninstaller, and release ZIP packager
+├── docs/            # Static landing page for GitHub Pages (EN / PT-BR)
+├── installer/       # Native Windows Setup wizard (setup-app), scripts, and release packager
+├── linux/           # Native Linux edition (Rust + GTK3 + WebKitGTK 4.1)
+├── android/         # Native Android edition (Kotlin + Android WebView + Keystore AES-256-GCM)
 ├── src/
 │   ├── main.rs      # Entry point, single-window / multi-window bootstrap, Win32 event loop
-│   ├── browser.rs   # Tab lifecycle, WebView2 integration, IPC handlers, Split View, clipboard
+│   ├── browser.rs   # Tab lifecycle, WebView2 integration, native dialogs, Split View, clipboard
 │   ├── adblock.rs   # AdBlock engine, cosmetic CSS, SponsorBlock, page scripts
 │   ├── downloader.rs# Multi-connection HTTP Range download manager & risk checks
 │   ├── security.rs  # URL/scheme validation, rate limiter, Windows CNG SHA-256, security log
 │   ├── storage.rs   # Settings, bookmarks, history, workspaces, DPAPI password vault, backups
 │   ├── importer.rs  # Import bookmarks/history from Chrome, Edge, Brave, Firefox, and HTML
 │   └── updater.rs   # HTTPS/anti-SSRF GitHub Releases updater & batch page translator
-└── ui/              # Lightweight zero-framework HTML/CSS/JS browser shell
+└── ui/              # Lightweight zero-framework HTML/CSS/JS browser shell (6 languages)
 ```
 
 ---
