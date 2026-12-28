@@ -9,12 +9,14 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Deferral, ICoreWebView2Environment, ICoreWebView2Environment10,
     ICoreWebView2EnvironmentOptions, ICoreWebView2Profile2,
     ICoreWebView2ScriptDialogOpeningEventArgs, ICoreWebView2Settings2, ICoreWebView2Settings3,
-    ICoreWebView2Settings4, ICoreWebView2_11, ICoreWebView2_13, ICoreWebView2_2, ICoreWebView2_3,
-    ICoreWebView2_4, ICoreWebView2_8, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+    ICoreWebView2Settings4, ICoreWebView2_11, ICoreWebView2_13, ICoreWebView2_19,
+    ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_4, ICoreWebView2_8,
+    COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
     COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
     COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE, COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB,
     COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
-    COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC,
+    COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC,
     COREWEBVIEW2_PERMISSION_KIND_CAMERA,
     COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION, COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
     COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
@@ -350,8 +352,25 @@ impl BrowserApp {
         let user_data = self.storage.data_dir.join("WebView2Data");
         let _ = std::fs::create_dir_all(&user_data);
 
-        // Mantém SmartScreen e proteções nativas do WebView2 ativas (não desativa segurança do motor!)
+        // Mantém SmartScreen e proteções nativas do WebView2 ativas (não desativa segurança do motor!),
+        // mas desliga bloat oculto do Edge, Back-Forward Cache (que segurava páginas antigas inteiras na RAM),
+        // pré-renderização especulativa e limita o heap V8 / processos extras para reduzir o uso de RAM.
         let options = CoreWebView2EnvironmentOptions::default();
+        const LOW_MEM_ARGS: &str = concat!(
+            "--disable-background-networking ",
+            "--disable-component-update ",
+            "--disable-domain-reliability ",
+            "--disable-back-forward-cache ",
+            "--renderer-process-limit=4 ",
+            "--disk-cache-size=67108864 ",
+            "--js-flags=--max-old-space-size=384 ",
+            "--disable-features=msEdgeSidebarV2,msEdgeDiscover,msEdgeShopping,msEdgeCollections,",
+            "msEdgeHubApps,msEdgeWorkspaces,msEdgeWallet,OptimizationGuideModelDownloading,",
+            "OptimizationHintsFetching,MediaRouter,Prerender2,InterestFeedContentSuggestions"
+        );
+        unsafe {
+            options.set_additional_browser_arguments(LOW_MEM_ARGS.to_string());
+        }
         let options_iface: ICoreWebView2EnvironmentOptions = options.into();
 
         // Verificação assíncrona única (1-shot, ~5ms) de integridade SHA-256 do executável em execução
@@ -480,6 +499,8 @@ impl BrowserApp {
                 let html = build_ui_html();
                 let html_h = HSTRING::from(html.as_str());
                 let _ = wv.NavigateToString(PCWSTR(html_h.as_ptr()));
+                // Mantém o processo da barra/UI sempre em modo de baixo consumo de memória
+                set_webview_memory_level(&wv, true);
 
                 self.ui_webview = Some(wv);
             }
@@ -2240,25 +2261,40 @@ impl BrowserApp {
         else {
             return;
         };
+        let prev_active_id = self.active_tab_id.clone();
         self.active_workspace_id = ws_id;
         if self.split_tab_id.as_deref() == Some(id) {
             self.split_tab_id = Some(self.active_tab_id.clone());
         }
         self.active_tab_id = id.to_string();
         let mut need_wake_lazy = false;
-        if let Some(tab) = self.tabs.iter_mut().find(|t| t.info.id == id) {
-            tab.last_active = Instant::now();
-            if tab.webview.is_none() && !tab.creating && !tab.info.is_internal {
-                need_wake_lazy = true;
-            } else if tab.info.is_suspended {
-                if let Some(ref wv) = tab.webview {
-                    if let Ok(wv3) = wv.cast::<ICoreWebView2_3>() {
-                        unsafe {
-                            let _ = wv3.Resume();
+        let split_id = self.split_tab_id.clone();
+        for tab in &mut self.tabs {
+            if tab.info.id == id {
+                tab.last_active = Instant::now();
+                if tab.webview.is_none() && !tab.creating && !tab.info.is_internal {
+                    need_wake_lazy = true;
+                } else {
+                    if let Some(ref wv) = tab.webview {
+                        set_webview_memory_level(wv, false);
+                        if tab.info.is_suspended {
+                            if let Ok(wv3) = wv.cast::<ICoreWebView2_3>() {
+                                unsafe {
+                                    let _ = wv3.Resume();
+                                }
+                            }
                         }
                     }
+                    tab.info.is_suspended = false;
                 }
-                tab.info.is_suspended = false;
+            } else if tab.info.id == prev_active_id
+                && split_id.as_deref() != Some(tab.info.id.as_str())
+                && !tab.info.is_audible
+            {
+                // Aba foi para segundo plano: ativa modo de baixa memória do WebView2 imediatamente
+                if let Some(ref wv) = tab.webview {
+                    set_webview_memory_level(wv, true);
+                }
             }
         }
         if need_wake_lazy {
@@ -2347,6 +2383,16 @@ impl BrowserApp {
 
             if is_internal {
                 tab.info.is_loading = false;
+                // Libera memória da página web anterior quando a aba vai para Nova Aba / Configurações / Histórico
+                if let Some(ref wv) = tab.webview {
+                    set_webview_memory_level(wv, true);
+                    if let Ok(wv3) = wv.cast::<ICoreWebView2_3>() {
+                        unsafe {
+                            let cb = TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(())));
+                            let _ = wv3.TrySuspend(&cb);
+                        }
+                    }
+                }
                 tab.info.title = match resolved.as_str() {
                     "aegis://history" => "Histórico".to_string(),
                     "aegis://downloads" => "Downloads".to_string(),
@@ -2369,16 +2415,15 @@ impl BrowserApp {
                         tab.info.title = dom;
                     }
                 }
-                if tab.info.is_suspended {
-                    if let Some(ref wv) = tab.webview {
-                        if let Ok(wv3) = wv.cast::<ICoreWebView2_3>() {
-                            unsafe {
-                                let _ = wv3.Resume();
-                            }
+                if let Some(ref wv) = tab.webview {
+                    set_webview_memory_level(wv, false);
+                    if let Ok(wv3) = wv.cast::<ICoreWebView2_3>() {
+                        unsafe {
+                            let _ = wv3.Resume();
                         }
                     }
-                    tab.info.is_suspended = false;
                 }
+                tab.info.is_suspended = false;
                 if let Some(ref wv) = tab.webview {
                     navigate_existing = Some((wv.clone(), tab.controller.clone()));
                 } else if tab.creating {
@@ -3204,6 +3249,7 @@ impl BrowserApp {
                 return;
             }
             if let Some(ref wv) = tab.webview {
+                set_webview_memory_level(wv, true);
                 if let Ok(wv3) = wv.cast::<ICoreWebView2_3>() {
                     let proxy = self.event_proxy.clone();
                     let tid = tab_id.to_string();
@@ -3691,6 +3737,20 @@ fn copy_png_stream_to_clipboard(stream: &IStream) -> bool {
 
         let _ = CloseClipboard();
         bmp_ok
+    }
+}
+
+/// Ajusta o nível de consumo de memória nativo do WebView2 (`ICoreWebView2_19`).
+fn set_webview_memory_level(wv: &ICoreWebView2, low: bool) {
+    if let Ok(wv19) = wv.cast::<ICoreWebView2_19>() {
+        let level = if low {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+        } else {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+        };
+        unsafe {
+            let _ = wv19.SetMemoryUsageTargetLevel(level);
+        }
     }
 }
 
