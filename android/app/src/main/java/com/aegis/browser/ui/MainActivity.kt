@@ -51,7 +51,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
-    private data class MobileTab(
+    data class MobileTab(
         val id: String,
         val webView: WebView,
         val isIncognito: Boolean,

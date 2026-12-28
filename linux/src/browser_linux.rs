@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gdk::prelude::*;
-use gdk_pixbuf::prelude::*;
 use gtk::prelude::*;
 use javascriptcore::ValueExt;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
@@ -155,7 +154,7 @@ pub fn run() {
 
     let ui_ctx = WebContext::default().expect("Falha ao criar WebContext GTK");
     let ui_webview = WebView::new_with_context_and_user_content_manager(&ui_ctx, &ui_ucm);
-    if let Some(s) = ui_webview.settings() {
+    if let Some(s) = WebViewExt::settings(&ui_webview) {
         s.set_enable_developer_extras(cfg!(debug_assertions));
         s.set_enable_javascript(true);
     }
@@ -902,7 +901,7 @@ fn create_tab_webview(app_rc: &Rc<RefCell<LinuxBrowserApp>>, tab_id: &str, initi
     };
 
     let wv = WebView::new_with_context_and_user_content_manager(&ctx, &ucm);
-    if let Some(s) = wv.settings() {
+    if let Some(s) = WebViewExt::settings(&wv) {
         s.set_user_agent(Some(&linux_user_agent()));
         s.set_enable_javascript(true);
         s.set_enable_developer_extras(true);
@@ -1495,10 +1494,11 @@ fn handle_ui_message(app_rc: &Rc<RefCell<LinuxBrowserApp>>, raw: &str) {
                 for u in urls.into_iter().skip(1) {
                     let mut a = app_rc.borrow_mut();
                     let dom = extract_domain(&u);
+                    let ws_id = a.active_workspace_id.clone();
                     a.tabs.push(LinuxTab {
                         info: TabInfo {
                             id: Uuid::new_v4().to_string(),
-                            workspace_id: a.active_workspace_id.clone(),
+                            workspace_id: ws_id,
                             title: if dom.is_empty() { u.clone() } else { dom.clone() },
                             url: u.clone(),
                             favicon: format!("https://www.google.com/s2/favicons?domain={dom}&sz=32"),
