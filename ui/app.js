@@ -101,7 +101,7 @@
     translateBarOpen: false,
     clearDataOpen: false,
     updateStatus: {
-      current_version: "1.4.0",
+      current_version: "1.4.1",
       latest_version: null,
       update_available: false,
       download_url: null,
@@ -111,7 +111,7 @@
       last_checked: null,
       error: null,
     },
-    appVersion: "1.4.0",
+    appVersion: "1.4.1",
     fullscreen: false,
     findOpen: false,
     cmdOpen: false,
@@ -1746,7 +1746,7 @@
           <div class="card-row">
             <div>
               <div class="card-title">${esc(t("updates_title"))}</div>
-              <div class="card-sub mono">${esc(t("installed_ver", { ver: state.appVersion || "1.4.0" }))}${state.updateStatus.last_checked ? ` · ${esc(t("last_checked", { at: state.updateStatus.last_checked }))}` : ""}</div>
+              <div class="card-sub mono">${esc(t("installed_ver", { ver: state.appVersion || "1.4.1" }))}${state.updateStatus.last_checked ? ` · ${esc(t("last_checked", { at: state.updateStatus.last_checked }))}` : ""}</div>
             </div>
             <button type="button" class="btn btn-sm" id="set-upd-check" ${state.updateStatus.checking ? "disabled" : ""}>${esc(state.updateStatus.checking ? t("checking") : t("check_now"))}</button>
           </div>

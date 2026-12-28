@@ -1,6 +1,6 @@
 [package]
 name = "aegis-browser-linux"
-version = "1.4.0"
+version = "1.4.1"
 edition = "2021"
 description = "Ultra-lightweight native Linux browser built in Rust with GTK3 + WebKitGTK, built-in AdBlock, SponsorBlock, Encrypted Password Vault, Split View, and 6 UI languages."
 
