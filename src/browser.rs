@@ -7,7 +7,8 @@ use uuid::Uuid;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2Controller,
     ICoreWebView2Deferral, ICoreWebView2Environment, ICoreWebView2Environment10,
-    ICoreWebView2EnvironmentOptions, ICoreWebView2Profile2,
+    ICoreWebView2EnvironmentOptions, ICoreWebView2NewWindowRequestedEventArgs,
+    ICoreWebView2Profile2,
     ICoreWebView2ScriptDialogOpeningEventArgs, ICoreWebView2Settings2, ICoreWebView2Settings3,
     ICoreWebView2Settings4, ICoreWebView2_11, ICoreWebView2_13, ICoreWebView2_19,
     ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_4, ICoreWebView2_8,
@@ -45,6 +46,7 @@ use webview2_com::{
     NewWindowRequestedEventHandler, PermissionRequestedEventHandler,
     ScriptDialogOpeningEventHandler, SourceChangedEventHandler,
     TrySuspendCompletedHandler, WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
+    WindowCloseRequestedEventHandler,
 };
 use windows::core::{w, Interface, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{GlobalFree, BOOL, HANDLE, HGLOBAL, HWND, RECT};
@@ -124,6 +126,11 @@ pub enum AppEvent {
     TabNewWindow {
         url: String,
         incognito: bool,
+        args: Option<StaCom<ICoreWebView2NewWindowRequestedEventArgs>>,
+        deferral: Option<StaCom<ICoreWebView2Deferral>>,
+    },
+    TabWindowCloseRequested {
+        tab_id: String,
     },
     TabAdBlocked {
         tab_id: String,
@@ -188,6 +195,7 @@ struct TabRecord {
     creating: bool,
     last_active: Instant,
     pending_url: Option<String>,
+    pending_new_window: Option<(ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2Deferral)>,
     /// Token criptográfico por aba para autenticar mensagens IPC do Aegis e impedir spoofing por sites.
     ipc_nonce: String,
 }
@@ -298,6 +306,7 @@ impl BrowserApp {
             creating: false,
             last_active: Instant::now(),
             pending_url: None,
+            pending_new_window: None,
             ipc_nonce: Uuid::new_v4().simple().to_string(),
         };
 
@@ -2116,6 +2125,7 @@ impl BrowserApp {
             creating: false,
             last_active: Instant::now(),
             pending_url: Some(url),
+            pending_new_window: None,
             ipc_nonce: Uuid::new_v4().simple().to_string(),
         };
         self.tabs.push(record);
@@ -2134,6 +2144,86 @@ impl BrowserApp {
         if let Some(url) = lazy_url {
             self.ensure_tab_webview(id, url);
         }
+    }
+
+    pub fn open_new_window_tab(
+        &mut self,
+        url: String,
+        incognito: bool,
+        args: Option<ICoreWebView2NewWindowRequestedEventArgs>,
+        deferral: Option<ICoreWebView2Deferral>,
+    ) {
+        if !url.is_empty() && security::is_dangerous_scheme(&url) {
+            if let Some(a) = args {
+                unsafe {
+                    let _ = a.SetHandled(true);
+                }
+            }
+            if let Some(d) = deferral {
+                unsafe {
+                    let _ = d.Complete();
+                }
+            }
+            return;
+        }
+        if self.env.is_none() {
+            if let Some(d) = deferral {
+                unsafe {
+                    let _ = d.Complete();
+                }
+            }
+            return;
+        }
+
+        let id = Uuid::new_v4().to_string();
+        let display_url = if url.trim().is_empty() {
+            "about:blank".to_string()
+        } else {
+            url
+        };
+        let dom = extract_domain(&display_url);
+        let title = if dom.is_empty() {
+            "Carregando...".to_string()
+        } else {
+            dom
+        };
+
+        let record = TabRecord {
+            info: TabInfo {
+                id: id.clone(),
+                workspace_id: self.active_workspace_id.clone(),
+                title,
+                url: display_url.clone(),
+                favicon: String::new(),
+                is_loading: true,
+                can_go_back: false,
+                can_go_forward: false,
+                is_incognito: incognito,
+                is_pinned: false,
+                is_suspended: false,
+                is_internal: false,
+                blocked_count: 0,
+                is_secure: display_url.starts_with("https://"),
+                zoom: 1.0,
+                is_audible: false,
+                is_muted: false,
+                volume: 100,
+            },
+            controller: None,
+            webview: None,
+            creating: false,
+            last_active: Instant::now(),
+            pending_url: None,
+            pending_new_window: args.zip(deferral),
+            ipc_nonce: Uuid::new_v4().simple().to_string(),
+        };
+
+        self.tabs.push(record);
+        self.active_tab_id = id.clone();
+        self.ensure_tab_webview(&id, display_url);
+        self.save_session();
+        self.relayout();
+        self.emit_tabs();
     }
 
     pub fn create_tab(&mut self, initial_url: Option<String>, incognito: bool, switch: bool) {
@@ -2190,6 +2280,7 @@ impl BrowserApp {
             creating: false,
             last_active: Instant::now(),
             pending_url: None,
+            pending_new_window: None,
             ipc_nonce: Uuid::new_v4().simple().to_string(),
         };
 
@@ -2217,6 +2308,11 @@ impl BrowserApp {
                     .push((removed.info.url.clone(), removed.info.is_incognito));
                 if self.closed_tabs.len() > 25 {
                     self.closed_tabs.remove(0);
+                }
+            }
+            if let Some((_, d)) = removed.pending_new_window {
+                unsafe {
+                    let _ = d.Complete();
                 }
             }
             if let Some(ctrl) = removed.controller {
@@ -3098,25 +3194,56 @@ impl BrowserApp {
                     let _ = wv.add_HistoryChanged(&h, &mut token);
                 }
 
-                // 10. NewWindowRequested -> nova aba
+                // 10. NewWindowRequested -> nova aba preservando window.opener (essencial para Login com Google/OAuth!)
                 {
                     let proxy = self.event_proxy.clone();
                     let mut token = Default::default();
                     let h = NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
                         if let Some(a) = args {
                             let mut raw = windows::core::PWSTR::null();
-                            if a.Uri(&mut raw).is_ok() {
-                                let url = take_pwstr(raw);
+                            let url = if a.Uri(&mut raw).is_ok() {
+                                take_pwstr(raw)
+                            } else {
+                                String::new()
+                            };
+                            if !url.is_empty() && security::is_dangerous_scheme(&url) {
+                                let _ = a.SetHandled(true);
+                                return Ok(());
+                            }
+                            if let Ok(deferral) = a.GetDeferral() {
+                                let _ = proxy.send_event(AppEvent::TabNewWindow {
+                                    url,
+                                    incognito: is_incognito,
+                                    args: Some(StaCom(a)),
+                                    deferral: Some(StaCom(deferral)),
+                                });
+                            } else {
                                 let _ = a.SetHandled(true);
                                 let _ = proxy.send_event(AppEvent::TabNewWindow {
                                     url,
                                     incognito: is_incognito,
+                                    args: None,
+                                    deferral: None,
                                 });
                             }
                         }
                         Ok(())
                     }));
                     let _ = wv.add_NewWindowRequested(&h, &mut token);
+                }
+
+                // 10b. WindowCloseRequested -> fecha a aba automaticamente quando popups OAuth chamam window.close()
+                {
+                    let proxy = self.event_proxy.clone();
+                    let tid = tab_id.clone();
+                    let mut token = Default::default();
+                    let h = WindowCloseRequestedEventHandler::create(Box::new(move |_, _| {
+                        let _ = proxy.send_event(AppEvent::TabWindowCloseRequested {
+                            tab_id: tid.clone(),
+                        });
+                        Ok(())
+                    }));
+                    let _ = wv.add_WindowCloseRequested(&h, &mut token);
                 }
 
                 // 11. Downloads com cookies de sessão
@@ -3222,8 +3349,14 @@ impl BrowserApp {
                     let _ = wv4.add_DownloadStarting(&h, &mut token);
                 }
 
-                let url_h = HSTRING::from(target_url.as_str());
-                let _ = wv.Navigate(PCWSTR(url_h.as_ptr()));
+                if let Some((nw_args, nw_deferral)) = tab.pending_new_window.take() {
+                    let _ = nw_args.SetNewWindow(&wv);
+                    let _ = nw_args.SetHandled(true);
+                    let _ = nw_deferral.Complete();
+                } else {
+                    let url_h = HSTRING::from(target_url.as_str());
+                    let _ = wv.Navigate(PCWSTR(url_h.as_ptr()));
+                }
                 if self.active_tab_id == tab_id {
                     let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
                 }

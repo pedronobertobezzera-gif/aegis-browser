@@ -68,6 +68,7 @@
           <button type="button" id="btn-bookmark" class="icon-btn icon-btn-sm omnibox-star" data-i18n-title="bookmark_page" data-i18n-aria="bookmark_page" title="Favoritar página" aria-label="Favoritar página">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
+          <div id="omnibox-suggestions" class="omnibox-suggestions hidden" role="listbox"></div>
         </form>
 
         <div class="toolbar-controls">
@@ -185,7 +186,7 @@
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
               </span>
               <span id="save-pass-label" class="save-pass-title" data-i18n="save_pass_default">Salvar senha no Cofre Aegis?</span>
-              <span class="meta-tag">VAULT</span>
+              <span class="meta-tag">DPAPI</span>
             </div>
             <button type="button" id="btn-save-pass-x" class="icon-btn icon-btn-sm" data-i18n-title="close_esc" data-i18n-aria="close" title="Fechar (Esc)" aria-label="Fechar">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -300,6 +301,31 @@
           <div style="display:flex;justify-content:flex-end;gap:8px">
             <button type="button" id="btn-clear-cancel" class="btn" data-i18n="cancel">Cancelar</button>
             <button type="button" id="btn-clear-confirm" class="btn btn-primary" data-i18n="clear_now">Limpar agora</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Diálogos de Sites (substitui alert/confirm/prompt/"Sair do site?" do Edge) -->
+    <div id="script-dialog-backdrop" class="cmd-backdrop hidden">
+      <div class="cmd-modal clear-modal" role="dialog" aria-label="Aviso da página">
+        <div class="sidebar-header">
+          <div class="sidebar-title">
+            <img class="brand-logo-img" src="__AEGIS_LOGO_URI__" alt="Aegis" width="16" height="16" />
+            <span id="sd-title">Aviso do site</span>
+          </div>
+          <button id="sd-close" class="icon-btn icon-btn-sm" data-i18n-title="close_esc" data-i18n-aria="close" title="Fechar (Esc)" aria-label="Fechar">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="clear-modal-body">
+          <div id="sd-domain" class="card-sub mono"></div>
+          <p id="sd-message" class="list-title" style="white-space:pre-wrap;line-height:1.5;font-weight:400"></p>
+          <input id="sd-input" class="input hidden" type="text" autocomplete="off" />
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" id="sd-cancel" class="btn">Cancelar</button>
+            <button type="button" id="sd-ok" class="btn btn-primary">Confirmar</button>
           </div>
         </div>
       </div>

@@ -96,6 +96,8 @@
     passwordFilter: "",
     revealedPassIds: new Set(),
     pendingPasswordPrompt: null,
+    pendingScriptDialog: null,
+    omniSugOpen: false,
     translateBarOpen: false,
     clearDataOpen: false,
     updateStatus: {
@@ -184,8 +186,104 @@
 
   function syncOverlayState() {
     const menuOpen = !document.getElementById("tab-context-menu").classList.contains("hidden");
-    const anyOverlay = menuOpen || state.cmdOpen || state.clearDataOpen;
+    const anyOverlay =
+      menuOpen ||
+      state.cmdOpen ||
+      state.clearDataOpen ||
+      state.omniSugOpen ||
+      Boolean(state.pendingScriptDialog);
     send({ cmd: "set_overlay_open", open: anyOverlay });
+  }
+
+  function isCleanHttpUrl(u) {
+    if (!u || (!u.startsWith("http://") && !u.startsWith("https://"))) return false;
+    try {
+      const parsed = new URL(u);
+      const host = (parsed.hostname || "").trim();
+      return host.includes(".") && !host.endsWith(".") && !host.startsWith(".");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function collectOmniboxSuggestions(rawQuery) {
+    const q = (rawQuery || "").trim().toLowerCase();
+    if (!q) return [];
+    const seen = new Set();
+    const out = [];
+
+    const pushItem = (title, url, badge) => {
+      if (out.length >= 7 || !isCleanHttpUrl(url)) return;
+      const norm = url.replace(/\/+$/, "").toLowerCase();
+      if (seen.has(norm)) return;
+      const titleLow = (title || "").toLowerCase();
+      if (!titleLow.includes(q) && !norm.includes(q)) return;
+      seen.add(norm);
+      out.push({ title: title || url, url, badge });
+    };
+
+    for (const b of state.bookmarks || []) {
+      pushItem(b.title, b.url, t("sug_bookmark"));
+    }
+    for (const ts of state.topSites || []) {
+      pushItem(ts.title, ts.url, t("sug_top"));
+    }
+    for (const h of state.history || []) {
+      pushItem(h.title, h.url, t("history"));
+    }
+    return out;
+  }
+
+  function closeOmniboxSuggestions() {
+    const box = document.getElementById("omnibox-suggestions");
+    if (box) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+    }
+    if (state.omniSugOpen) {
+      state.omniSugOpen = false;
+      syncOverlayState();
+    }
+  }
+
+  function renderOmniboxSuggestions(rawQuery) {
+    const box = document.getElementById("omnibox-suggestions");
+    if (!box) return;
+    const items = collectOmniboxSuggestions(rawQuery);
+    if (!items.length) {
+      closeOmniboxSuggestions();
+      return;
+    }
+    box.innerHTML = items
+      .map(
+        (it) => `
+      <button type="button" class="omni-sug-item" data-url="${esc(it.url)}" role="option">
+        <span class="omni-sug-main">
+          <span class="omni-sug-title">${esc(it.title)}</span>
+          <span class="omni-sug-url">${esc(it.url)}</span>
+        </span>
+        <span class="omni-sug-badge">${esc(it.badge)}</span>
+      </button>`
+      )
+      .join("");
+    box.querySelectorAll(".omni-sug-item").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const targetUrl = btn.dataset.url;
+        const cur = activeTab();
+        closeOmniboxSuggestions();
+        if (cur && targetUrl) {
+          send({ cmd: "navigate", tab_id: cur.id, input: targetUrl });
+          const inp = document.getElementById("omnibox-input");
+          if (inp) inp.blur();
+        }
+      });
+    });
+    box.classList.remove("hidden");
+    if (!state.omniSugOpen) {
+      state.omniSugOpen = true;
+      syncOverlayState();
+    }
   }
 
   function applyThemeAndLayoutClasses() {
@@ -283,6 +381,74 @@
     syncOverlayState();
   }
 
+  function showScriptDialog(dlg) {
+    state.pendingScriptDialog = dlg;
+    const bd = document.getElementById("script-dialog-backdrop");
+    if (!dlg) {
+      bd.classList.add("hidden");
+      syncOverlayState();
+      return;
+    }
+    const titleEl = document.getElementById("sd-title");
+    const domEl = document.getElementById("sd-domain");
+    const msgEl = document.getElementById("sd-message");
+    const inpEl = document.getElementById("sd-input");
+    const cancelBtn = document.getElementById("sd-cancel");
+    const okBtn = document.getElementById("sd-ok");
+
+    domEl.textContent = dlg.domain || "Aegis Browser";
+    if (dlg.kind === "beforeunload") {
+      titleEl.textContent = t("sd_leave_title");
+      msgEl.textContent = dlg.message || t("sd_leave_msg");
+      okBtn.textContent = t("sd_leave_btn");
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.classList.remove("hidden");
+      inpEl.classList.add("hidden");
+    } else if (dlg.kind === "alert") {
+      titleEl.textContent = t("sd_site_says");
+      msgEl.textContent = dlg.message || "";
+      okBtn.textContent = "OK";
+      cancelBtn.classList.add("hidden");
+      inpEl.classList.add("hidden");
+    } else if (dlg.kind === "prompt") {
+      titleEl.textContent = t("sd_site_says");
+      msgEl.textContent = dlg.message || "";
+      okBtn.textContent = "OK";
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.classList.remove("hidden");
+      inpEl.value = dlg.default_text || "";
+      inpEl.classList.remove("hidden");
+    } else {
+      titleEl.textContent = t("sd_site_says");
+      msgEl.textContent = dlg.message || "";
+      okBtn.textContent = t("sd_confirm");
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.classList.remove("hidden");
+      inpEl.classList.add("hidden");
+    }
+    bd.classList.remove("hidden");
+    syncOverlayState();
+    if (dlg.kind === "prompt") {
+      setTimeout(() => { inpEl.focus(); inpEl.select(); }, 20);
+    } else {
+      setTimeout(() => okBtn.focus(), 20);
+    }
+  }
+
+  function respondScriptDialog(accept) {
+    const dlg = state.pendingScriptDialog;
+    if (!dlg) return;
+    const inpEl = document.getElementById("sd-input");
+    const resultText = dlg.kind === "prompt" && accept ? inpEl.value : null;
+    showScriptDialog(null);
+    send({
+      cmd: "script_dialog_respond",
+      id: dlg.id,
+      accept,
+      result_text: resultText,
+    });
+  }
+
   function updateToolbarActiveStates() {
     document.getElementById("btn-shields").classList.toggle("active", state.sidebar === "shields");
     document.getElementById("btn-passwords").classList.toggle("active", state.sidebar === "passwords");
@@ -359,7 +525,7 @@
       { icon: "languages", label: t("cmd_translate_es"), meta: "ES", run: () => cur && !cur.is_internal && send({ cmd: "translate_page", tab_id: cur.id, target_lang: "es" }) },
       { icon: "clock", label: t("cmd_clear_data"), meta: "Ctrl Shift Del", run: () => setClearDataModalOpen(true) },
       { icon: "contrast", label: curDom && state.darkSites.includes(curDom) ? t("cmd_dark_off", { dom: curDom }) : t("cmd_dark_on"), meta: "Site", run: () => curDom && send({ cmd: "toggle_site_dark_mode", domain: curDom }) },
-      { icon: "key", label: t("cmd_open_vault"), meta: "VAULT", run: () => toggleSidebar("passwords") },
+      { icon: "key", label: t("cmd_open_vault"), meta: "DPAPI", run: () => toggleSidebar("passwords") },
       { icon: "star", label: state.settings.show_bookmarks_bar ? t("cmd_bm_hide") : t("cmd_bm_show"), meta: "Ctrl Shift B", run: () => send({ cmd: "toggle_bookmarks_bar" }) },
       { icon: "split", label: state.splitTabId ? t("cmd_split_close") : t("cmd_split_open"), meta: "Split", run: () => send({ cmd: "toggle_split_view", tab_id: null }) },
       { icon: "pip", label: t("pip_tip"), meta: t("cmd_video"), run: () => cur && send({ cmd: "toggle_picture_in_picture", tab_id: cur.id }) },
@@ -374,7 +540,7 @@
       { icon: "layers", label: state.settings.vertical_tabs ? t("cmd_vtabs_h") : t("cmd_vtabs_v"), meta: "Layout", run: () => send({ cmd: "set_vertical_tabs", enabled: !state.settings.vertical_tabs }) },
       { icon: "moon", label: state.settings.theme === "dark" ? t("cmd_theme_light") : t("cmd_theme_dark"), meta: t("cmd_theme"), run: () => send({ cmd: "set_theme", theme: state.settings.theme === "dark" ? "light" : "dark", accent_color: state.settings.accent_color }) },
       { icon: "refreshCw", label: t("cmd_check_updates"), meta: "Update", run: () => send({ cmd: "check_for_updates" }) },
-      { icon: "external", label: t("cmd_default_browser"), meta: "Linux", run: () => send({ cmd: "open_default_browser_settings" }) },
+      { icon: "external", label: t("cmd_default_browser"), meta: "Windows", run: () => send({ cmd: "open_default_browser_settings" }) },
       { icon: "download", label: t("cmd_open_downloads"), meta: "Ctrl J", run: () => toggleSidebar("downloads") },
       { icon: "clock", label: t("cmd_open_history"), meta: "Ctrl H", run: () => toggleSidebar("history") },
     ];
@@ -1887,7 +2053,7 @@
         <div class="card">
           <div class="card-row">
             <span class="card-title">${esc(t("pw_add_title"))}</span>
-            <span class="meta-tag">VAULT</span>
+            <span class="meta-tag">DPAPI</span>
           </div>
           <form id="pw-add-form" style="display:flex;flex-direction:column;gap:8px">
             <input id="pw-domain" class="input mono" placeholder="${esc(t("pw_domain_ph"))}" value="${esc(curDom)}" />
@@ -2323,9 +2489,9 @@
     });
   }
 
-  // ===== EVENTOS DO BACKEND RUST (WebKitGTK + fallback) =====
-  function handleBackendMessage(raw) {
-    const msg = typeof raw === "string" ? JSON.parse(raw) : raw;
+  // ===== EVENTOS DO BACKEND RUST =====
+  function handleBackendMessage(rawData) {
+    const msg = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
     if (!msg || !msg.event) return;
 
       switch (msg.event) {
@@ -2434,12 +2600,14 @@
         case "password_prompt":
           showSavePasswordPrompt(msg);
           break;
+        case "script_dialog_requested":
+          showScriptDialog(msg);
+          break;
         case "toast":
           showToast(msg.kind, msg.message);
           break;
       }
   }
-
   window.__aegisReceive = handleBackendMessage;
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener("message", (ev) => handleBackendMessage(ev.data));
@@ -2501,6 +2669,13 @@
   document.getElementById("clear-data-backdrop").addEventListener("click", (e) => {
     if (e.target.id === "clear-data-backdrop") setClearDataModalOpen(false);
   });
+  document.getElementById("sd-ok").addEventListener("click", () => respondScriptDialog(true));
+  document.getElementById("sd-cancel").addEventListener("click", () => respondScriptDialog(false));
+  document.getElementById("sd-close").addEventListener("click", () => respondScriptDialog(false));
+  document.getElementById("sd-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); respondScriptDialog(true); }
+    else if (e.key === "Escape") { e.preventDefault(); respondScriptDialog(false); }
+  });
   document.getElementById("btn-clear-close").addEventListener("click", () => setClearDataModalOpen(false));
   document.getElementById("btn-clear-cancel").addEventListener("click", () => setClearDataModalOpen(false));
   document.getElementById("btn-clear-confirm").addEventListener("click", () => {
@@ -2539,14 +2714,25 @@
   const omniInput = document.getElementById("omnibox-input");
   document.getElementById("omnibox-form").addEventListener("submit", (e) => {
     e.preventDefault();
+    closeOmniboxSuggestions();
     const cur = activeTab();
     const val = omniInput.value.trim();
     if (cur) {
+      // Enter sempre pesquisa/navega exatamente o que o usuário digitou (nunca auto-abre sugestão)
       send({ cmd: "navigate", tab_id: cur.id, input: val || "aegis://newtab" });
       omniInput.blur();
     }
   });
   omniInput.addEventListener("focus", (e) => setTimeout(() => e.target.select(), 0));
+  omniInput.addEventListener("input", (e) => renderOmniboxSuggestions(e.target.value));
+  omniInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeOmniboxSuggestions();
+    }
+  });
+  omniInput.addEventListener("blur", () => {
+    setTimeout(() => closeOmniboxSuggestions(), 120);
+  });
 
   document.getElementById("btn-zoom-reset").addEventListener("click", () => { const c = activeTab(); if (c) send({ cmd: "zoom_set", tab_id: c.id, factor: 1.0 }); });
   document.getElementById("btn-bookmark").addEventListener("click", () => { const c = activeTab(); if (c && !c.is_internal) send({ cmd: "bookmark_toggle", url: c.url, title: c.title }); });
@@ -2689,7 +2875,8 @@
       e.preventDefault();
       setClearDataModalOpen(true);
     } else if (e.key === "Escape") {
-      if (state.clearDataOpen) setClearDataModalOpen(false);
+      if (state.pendingScriptDialog) respondScriptDialog(false);
+      else if (state.clearDataOpen) setClearDataModalOpen(false);
       else if (state.cmdOpen) setCommandPaletteOpen(false);
       else if (state.findOpen) setFindBarOpen(false);
       else if (state.translateBarOpen) setTranslateBarOpen(false);

@@ -438,6 +438,7 @@ body.fullscreen-mode .sidebar {
 
 /* Omnibox (32px) */
 .omnibox {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -500,6 +501,76 @@ body.fullscreen-mode .sidebar {
 
 .omnibox-star.bookmarked { color: var(--accent); }
 .omnibox-star.bookmarked svg { fill: var(--accent); }
+
+.omnibox-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-card);
+  padding: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  z-index: 60;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.omni-sug-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-ctl);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease);
+}
+
+.omni-sug-item:hover {
+  background-color: var(--bg-raised);
+}
+
+.omni-sug-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.omni-sug-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.omni-sug-url {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.omni-sug-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 2px 8px;
+}
 
 .toolbar-controls {
   display: flex;

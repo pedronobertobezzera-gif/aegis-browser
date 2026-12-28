@@ -174,9 +174,18 @@ fn main() {
                     audible,
                     muted,
                 } => app.on_tab_audio_changed(&tab_id, audible, muted),
-                AppEvent::TabNewWindow { url, incognito } => {
-                    app.create_tab(Some(url), incognito, true)
-                }
+                AppEvent::TabNewWindow {
+                    url,
+                    incognito,
+                    args,
+                    deferral,
+                } => app.open_new_window_tab(
+                    url,
+                    incognito,
+                    args.map(|x| x.0),
+                    deferral.map(|x| x.0),
+                ),
+                AppEvent::TabWindowCloseRequested { tab_id } => app.close_tab(&tab_id),
                 AppEvent::TabAdBlocked { tab_id } => app.on_tab_ad_blocked(&tab_id),
                 AppEvent::TabDownloadIntercepted {
                     url,

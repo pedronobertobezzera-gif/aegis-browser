@@ -373,6 +373,8 @@
       sd_leave_btn: "Sair",
       sd_site_says: "Aviso do site",
       sd_confirm: "Confirmar",
+      sug_bookmark: "Favorito",
+      sug_top: "Mais acessado",
     },
 
     en: {
@@ -724,6 +726,8 @@
       sd_leave_btn: "Leave",
       sd_site_says: "Page notice",
       sd_confirm: "Confirm",
+      sug_bookmark: "Bookmark",
+      sug_top: "Top site",
     },
 
     es: {
@@ -1075,6 +1079,8 @@
       sd_leave_btn: "Salir",
       sd_site_says: "Aviso de la página",
       sd_confirm: "Confirmar",
+      sug_bookmark: "Marcador",
+      sug_top: "Más visitado",
     },
 
     fr: {
@@ -1426,6 +1432,8 @@
       sd_leave_btn: "Quitter",
       sd_site_says: "Message de la page",
       sd_confirm: "Confirmer",
+      sug_bookmark: "Favori",
+      sug_top: "Site fréquent",
     },
 
     de: {
@@ -1777,6 +1785,8 @@
       sd_leave_btn: "Verlassen",
       sd_site_says: "Seitenhinweis",
       sd_confirm: "Bestätigen",
+      sug_bookmark: "Lesezeichen",
+      sug_top: "Häufig besucht",
     },
 
     ja: {
@@ -2128,6 +2138,8 @@
       sd_leave_btn: "移動",
       sd_site_says: "ページからの通知",
       sd_confirm: "OK",
+      sug_bookmark: "ブックマーク",
+      sug_top: "よく見るサイト",
     },
   };
 

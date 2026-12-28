@@ -97,6 +97,7 @@
     revealedPassIds: new Set(),
     pendingPasswordPrompt: null,
     pendingScriptDialog: null,
+    omniSugOpen: false,
     translateBarOpen: false,
     clearDataOpen: false,
     updateStatus: {
@@ -182,8 +183,104 @@
 
   function syncOverlayState() {
     const menuOpen = !document.getElementById("tab-context-menu").classList.contains("hidden");
-    const anyOverlay = menuOpen || state.cmdOpen || state.clearDataOpen || Boolean(state.pendingScriptDialog);
+    const anyOverlay =
+      menuOpen ||
+      state.cmdOpen ||
+      state.clearDataOpen ||
+      state.omniSugOpen ||
+      Boolean(state.pendingScriptDialog);
     send({ cmd: "set_overlay_open", open: anyOverlay });
+  }
+
+  function isCleanHttpUrl(u) {
+    if (!u || (!u.startsWith("http://") && !u.startsWith("https://"))) return false;
+    try {
+      const parsed = new URL(u);
+      const host = (parsed.hostname || "").trim();
+      return host.includes(".") && !host.endsWith(".") && !host.startsWith(".");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function collectOmniboxSuggestions(rawQuery) {
+    const q = (rawQuery || "").trim().toLowerCase();
+    if (!q) return [];
+    const seen = new Set();
+    const out = [];
+
+    const pushItem = (title, url, badge) => {
+      if (out.length >= 7 || !isCleanHttpUrl(url)) return;
+      const norm = url.replace(/\/+$/, "").toLowerCase();
+      if (seen.has(norm)) return;
+      const titleLow = (title || "").toLowerCase();
+      if (!titleLow.includes(q) && !norm.includes(q)) return;
+      seen.add(norm);
+      out.push({ title: title || url, url, badge });
+    };
+
+    for (const b of state.bookmarks || []) {
+      pushItem(b.title, b.url, t("sug_bookmark"));
+    }
+    for (const ts of state.topSites || []) {
+      pushItem(ts.title, ts.url, t("sug_top"));
+    }
+    for (const h of state.history || []) {
+      pushItem(h.title, h.url, t("history"));
+    }
+    return out;
+  }
+
+  function closeOmniboxSuggestions() {
+    const box = document.getElementById("omnibox-suggestions");
+    if (box) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+    }
+    if (state.omniSugOpen) {
+      state.omniSugOpen = false;
+      syncOverlayState();
+    }
+  }
+
+  function renderOmniboxSuggestions(rawQuery) {
+    const box = document.getElementById("omnibox-suggestions");
+    if (!box) return;
+    const items = collectOmniboxSuggestions(rawQuery);
+    if (!items.length) {
+      closeOmniboxSuggestions();
+      return;
+    }
+    box.innerHTML = items
+      .map(
+        (it) => `
+      <button type="button" class="omni-sug-item" data-url="${esc(it.url)}" role="option">
+        <span class="omni-sug-main">
+          <span class="omni-sug-title">${esc(it.title)}</span>
+          <span class="omni-sug-url">${esc(it.url)}</span>
+        </span>
+        <span class="omni-sug-badge">${esc(it.badge)}</span>
+      </button>`
+      )
+      .join("");
+    box.querySelectorAll(".omni-sug-item").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const targetUrl = btn.dataset.url;
+        const cur = activeTab();
+        closeOmniboxSuggestions();
+        if (cur && targetUrl) {
+          send({ cmd: "navigate", tab_id: cur.id, input: targetUrl });
+          const inp = document.getElementById("omnibox-input");
+          if (inp) inp.blur();
+        }
+      });
+    });
+    box.classList.remove("hidden");
+    if (!state.omniSugOpen) {
+      state.omniSugOpen = true;
+      syncOverlayState();
+    }
   }
 
   function applyThemeAndLayoutClasses() {
@@ -2612,14 +2709,25 @@
   const omniInput = document.getElementById("omnibox-input");
   document.getElementById("omnibox-form").addEventListener("submit", (e) => {
     e.preventDefault();
+    closeOmniboxSuggestions();
     const cur = activeTab();
     const val = omniInput.value.trim();
     if (cur) {
+      // Enter sempre pesquisa/navega exatamente o que o usuário digitou (nunca auto-abre sugestão)
       send({ cmd: "navigate", tab_id: cur.id, input: val || "aegis://newtab" });
       omniInput.blur();
     }
   });
   omniInput.addEventListener("focus", (e) => setTimeout(() => e.target.select(), 0));
+  omniInput.addEventListener("input", (e) => renderOmniboxSuggestions(e.target.value));
+  omniInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeOmniboxSuggestions();
+    }
+  });
+  omniInput.addEventListener("blur", () => {
+    setTimeout(() => closeOmniboxSuggestions(), 120);
+  });
 
   document.getElementById("btn-zoom-reset").addEventListener("click", () => { const c = activeTab(); if (c) send({ cmd: "zoom_set", tab_id: c.id, factor: 1.0 }); });
   document.getElementById("btn-bookmark").addEventListener("click", () => { const c = activeTab(); if (c && !c.is_internal) send({ cmd: "bookmark_toggle", url: c.url, title: c.title }); });
