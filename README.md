@@ -1,18 +1,18 @@
 <div align="center">
   <img src="assets/aegis_logo.png" alt="Aegis Browser Logo" width="112" height="112" />
   <h1>Aegis Browser</h1>
-  <p><strong>Ultra-lightweight native Windows browser built in Rust.</strong></p>
+  <p><strong>Ultra-lightweight native browser for Windows, Linux &amp; Android.</strong></p>
   <p>
-    Built-in AdBlock, YouTube SponsorBlock, DPAPI Password Vault, Split View, and 8-connection downloads — packed into a single <strong>2.77 MB</strong> executable.
+    Built-in AdBlock, YouTube SponsorBlock, Encrypted Password Vault, Split View, 6 UI languages, and fast downloads — packed into a tiny native app.
   </p>
 
   <p>
     <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest">
       <img src="https://img.shields.io/badge/release-v1.4.0-10b981?style=flat-square" alt="Release v1.4.0" />
     </a>
-    <img src="https://img.shields.io/badge/built%20with-Rust-f97316?style=flat-square" alt="Built with Rust" />
-    <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0ea5e9?style=flat-square" alt="Windows 10/11" />
-    <img src="https://img.shields.io/badge/binary-2.77%20MB-3f3f46?style=flat-square" alt="Binary Size 2.77 MB" />
+    <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Kotlin-f97316?style=flat-square" alt="Built with Rust and Kotlin" />
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-0ea5e9?style=flat-square" alt="Windows, Linux and Android" />
+    <img src="https://img.shields.io/badge/languages-6-3f3f46?style=flat-square" alt="6 Languages" />
     <img src="https://img.shields.io/badge/license-MIT-6366f1?style=flat-square" alt="MIT License" />
   </p>
 
@@ -119,11 +119,29 @@ Aegis Browser applies defense-in-depth hardening without adding background proce
 
 ## Download & Installation
 
-1. Go to the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page and download **`AegisBrowser-v1.4-Windows-x64.zip`** (`~1.5 MB`).
-2. Extract the ZIP folder.
-3. Run **`Instalar-Aegis.bat`** to install Aegis Browser (Start Menu, Desktop shortcut, and optional Default Browser registration in Windows) — or run **`aegis-browser.exe`** directly as a portable app.
+### Windows (Recommended Installer)
+1. Go to the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page and download **`AegisBrowser-Setup-v1.4.0.exe`**.
+2. Double-click it and click **Install** — no admin privileges required. It adds Start Menu and Desktop shortcuts, registers Aegis in Windows Default Apps, and includes a clean native uninstaller in **Installed Apps**.
 
-**Requirements:** Windows 10 or Windows 11 (64-bit) with Microsoft WebView2 Runtime (pre-installed on Windows 11 and updated Windows 10 systems).
+### Windows Portable ZIP (Optional)
+Download **`AegisBrowser-v1.4-Windows-x64.zip`**, extract it, and run **`aegis-browser.exe`** directly without installing.
+
+### Linux (x86_64 · Wayland & X11)
+1. Download **`AegisBrowser-v1.4-Linux-x86_64.tar.gz`** from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
+2. Make sure GTK3 and WebKitGTK 4.1 are installed (`sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0` on Ubuntu/Debian, `sudo dnf install gtk3 webkit2gtk4.1` on Fedora, or `sudo pacman -S gtk3 webkit2gtk-4.1` on Arch).
+3. Extract and install:
+```bash
+tar -xzf AegisBrowser-v1.4-Linux-x86_64.tar.gz
+./install-linux.sh
+```
+See [`linux/README.md`](linux/README.md) for Linux build instructions.
+
+### Android (7.0+)
+1. Download **`AegisBrowser-v1.4.0-Android.apk`** from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
+2. Tap the `.apk` file on your Android phone (allow *"Install unknown apps"* if prompted) and launch **Aegis Browser**.
+See [`android/README.md`](android/README.md) for Android build instructions.
+
+**Windows Requirements:** Windows 10 or Windows 11 (64-bit) with Microsoft WebView2 Runtime (pre-installed on Windows 11 and updated Windows 10 systems).
 
 ---
 

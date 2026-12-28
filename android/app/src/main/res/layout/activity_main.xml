@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/aegis_bg">
+
+    <LinearLayout
+        android:id="@+id/browser_shell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Ultra-thin 2dp emerald loading bar -->
+        <ProgressBar
+            android:id="@+id/progress_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:max="100"
+            android:progressTint="@color/aegis_accent"
+            android:progressBackgroundTint="@color/aegis_bg"
+            android:visibility="gone" />
+
+        <!-- Find-in-page bar (hidden by default) -->
+        <LinearLayout
+            android:id="@+id/find_bar"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="@color/aegis_surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/find_input"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_omnibox"
+                android:hint="Buscar na página"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textColor="@color/aegis_text"
+                android:textColorHint="@color/aegis_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btn_find_prev"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:text="▲"
+                android:textColor="@color/aegis_text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btn_find_next"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:text="▼"
+                android:textColor="@color/aegis_text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btn_find_close"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="@color/aegis_muted"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <!-- Main WebView Container with Pull-to-Refresh -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipe_refresh"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <FrameLayout
+                android:id="@+id/webview_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/aegis_bg" />
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/aegis_border" />
+
+        <!-- Thumb-friendly Bottom Chrome -->
+        <LinearLayout
+            android:id="@+id/bottom_chrome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/aegis_surface"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp">
+
+            <!-- Address Bar Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_omnibox"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp">
+
+                    <TextView
+                        android:id="@+id/omnibox_lock"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:gravity="center"
+                        android:text="●"
+                        android:textColor="@color/aegis_accent"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/omnibox_input"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:hint="Pesquisar ou digitar endereço"
+                        android:imeOptions="actionGo"
+                        android:inputType="textUri"
+                        android:paddingHorizontal="4dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="@color/aegis_text"
+                        android:textColorHint="@color/aegis_muted"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:id="@+id/btn_reload"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:text="↻"
+                        android:textColor="@color/aegis_muted"
+                        android:textSize="17sp" />
+                </LinearLayout>
+
+                <!-- AdBlock Shield Badge -->
+                <TextView
+                    android:id="@+id/btn_shield"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_shield_chip"
+                    android:gravity="center"
+                    android:minWidth="46dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="0"
+                    android:textColor="@color/aegis_accent"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Bottom Nav Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_back"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textColor="@color/aegis_text"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/btn_forward"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="›"
+                    android:textColor="@color/aegis_text"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/btn_home"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="⌂"
+                    android:textColor="@color/aegis_text"
+                    android:textSize="20sp" />
+
+                <FrameLayout
+                    android:id="@+id/btn_tabs"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <TextView
+                        android:id="@+id/txt_tab_count"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_tab_chip"
+                        android:gravity="center"
+                        android:text="1"
+                        android:textColor="@color/aegis_text"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/btn_menu"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="⋮"
+                    android:textColor="@color/aegis_text"
+                    android:textSize="22sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Fullscreen Video Container -->
+    <FrameLayout
+        android:id="@+id/fullscreen_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:visibility="gone" />
+</FrameLayout>

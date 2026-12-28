@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AegisBrowser" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/aegis_accent</item>
+        <item name="colorPrimaryVariant">@color/aegis_accent</item>
+        <item name="colorOnPrimary">#09130E</item>
+        <item name="colorSecondary">@color/aegis_accent</item>
+        <item name="android:windowBackground">@color/aegis_bg</item>
+        <item name="android:statusBarColor">@color/aegis_bg</item>
+        <item name="android:navigationBarColor">@color/aegis_surface</item>
+    </style>
+</resources>

@@ -1,5 +1,10 @@
-/target/
+target/
 /dist/
+linux/dist/
+android/dist/
+android/.gradle/
+android/build/
+android/app/build/
 **/*.rs.bk
 *.pdb
 *.log

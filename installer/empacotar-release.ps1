@@ -24,4 +24,20 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($DistDir, $ZipPath)
 
 $mb = [math]::Round((Get-Item $ZipPath).Length / 1MB, 2)
-Write-Host "Pacote pronto para distribuicao: $ZipPath ($mb MB)" -ForegroundColor Green
+Write-Host "Pacote portatil pronto: $ZipPath ($mb MB)" -ForegroundColor Green
+
+$SetupDir = Join-Path $PSScriptRoot "setup-app"
+if (Test-Path (Join-Path $SetupDir "Cargo.toml")) {
+    Push-Location $SetupDir
+    try {
+        cargo build --release --offline
+        if ($LASTEXITCODE -eq 0) {
+            $SetupOut = Join-Path $Root "dist\AegisBrowser-Setup-v1.4.0.exe"
+            Copy-Item (Join-Path $SetupDir "target\release\aegis-setup.exe") -Destination $SetupOut -Force
+            $smb = [math]::Round((Get-Item $SetupOut).Length / 1MB, 2)
+            Write-Host "Instalador padrao pronto: $SetupOut ($smb MB)" -ForegroundColor Green
+        }
+    } finally {
+        Pop-Location
+    }
+}

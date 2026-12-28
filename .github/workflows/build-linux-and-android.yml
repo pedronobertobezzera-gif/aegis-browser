@@ -1,0 +1,121 @@
+name: Build Linux & Android
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'linux/**'
+      - 'android/**'
+      - '.github/workflows/build-linux-and-android.yml'
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag do Release para anexar os arquivos Linux e Android automaticamente (ex: v1.4.0)'
+        required: false
+        default: 'v1.4.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK3 & WebKitGTK 4.1 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libjavascriptcoregtk-4.1-dev \
+            libsoup-3.0-dev
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            linux/target
+          key: ${{ runner.os }}-linux-cargo-${{ hashFiles('linux/Cargo.lock') }}
+
+      - name: Run unit & security tests
+        run: cargo test --verbose
+
+      - name: Build optimized Linux binary
+        run: cargo build --release
+
+      - name: Package Linux tarball
+        run: |
+          chmod +x installer/package-linux.sh installer/install-linux.sh installer/uninstall-linux.sh
+          ./installer/package-linux.sh 1.4
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AegisBrowser-Linux-x86_64
+          path: linux/dist/AegisBrowser-*.tar.gz
+
+      - name: Attach Linux tarball to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          files: linux/dist/AegisBrowser-*.tar.gz
+
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run Android unit tests
+        run: gradle testDebugUnitTest
+
+      - name: Build signed installable APK
+        run: gradle assembleRelease
+
+      - name: Prepare Android APK for release
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/AegisBrowser-v1.4.0-Android.apk
+          ls -lh dist/AegisBrowser-v1.4.0-Android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AegisBrowser-Android-APK
+          path: android/dist/AegisBrowser-v1.4.0-Android.apk
+
+      - name: Attach Android APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          files: android/dist/AegisBrowser-v1.4.0-Android.apk

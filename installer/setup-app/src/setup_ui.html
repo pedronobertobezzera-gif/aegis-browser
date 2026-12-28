@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none';" />
+  <title>Aegis Browser Setup</title>
+  <style>
+    :root {
+      --bg: #100f0f;
+      --surface: #171717;
+      --surface-2: #1f1f1f;
+      --border: #2a2a2a;
+      --text: #ededed;
+      --muted: #9a9a9a;
+      --accent: #34b37e;
+      --accent-hover: #2da070;
+      --danger: #e05d5d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-size: 13.5px;
+      overflow: hidden;
+    }
+    .shell {
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 100%; padding: 24px 26px 22px;
+    }
+    .top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img { width: 46px; height: 46px; border-radius: 10px; }
+    .brand h1 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+    .brand p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .lang-btn {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    .lang-btn:hover { color: var(--text); border-color: #3a3a3a; }
+
+    .body {
+      flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px;
+      margin: 18px 0;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .path-label { font-size: 11.5px; color: var(--muted); }
+    .path-box {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12px; color: var(--text);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 10px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .check {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; cursor: pointer;
+    }
+    .check input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    .meta-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--muted);
+    }
+    .progress-wrap {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .progress-track {
+      width: 100%; height: 6px; border-radius: 99px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: var(--accent);
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .status-line { font-size: 13px; color: var(--text); }
+    .sub-line { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .done-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(52, 179, 126, 0.14); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .err-box {
+      background: rgba(224, 93, 93, 0.12); border: 1px solid rgba(224, 93, 93, 0.35);
+      color: #f4a4a4; border-radius: 8px; padding: 10px 12px; font-size: 12.5px;
+    }
+    .footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .footer-right { display: flex; gap: 8px; }
+    .btn {
+      height: 34px; padding: 0 16px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:hover { background: #292929; }
+    .btn-primary {
+      background: var(--accent); border-color: var(--accent); color: #09130e; font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-danger {
+      background: var(--danger); border-color: var(--danger); color: #160909; font-weight: 600;
+    }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <div class="brand">
+        <img src="__AEGIS_LOGO_URI__" alt="Aegis" />
+        <div>
+          <h1 id="t-title">Aegis Browser</h1>
+          <p id="t-sub">Instalador oficial · v__AEGIS_VERSION__</p>
+        </div>
+      </div>
+      <button type="button" class="lang-btn" id="btn-lang">EN</button>
+    </div>
+
+    <div class="body">
+      <!-- MODO INSTALAÇÃO -->
+      <div id="view-install">
+        <div class="card" style="margin-bottom:12px">
+          <span class="path-label" id="t-dir-lbl">Pasta de instalação (sem precisar de administrador)</span>
+          <div class="path-box" id="install-path">__INSTALL_DIR__</div>
+          <div class="meta-row">
+            <span id="t-size">Espaço necessário: ~3,2 MB</span>
+            <span>Windows 10 / 11 (x64)</span>
+          </div>
+        </div>
+        <div class="card">
+          <label class="check"><input type="checkbox" id="opt-desktop" checked /><span id="t-opt-desktop">Criar atalho na Área de Trabalho</span></label>
+          <label class="check"><input type="checkbox" id="opt-startmenu" checked /><span id="t-opt-startmenu">Criar atalho no Menu Iniciar</span></label>
+          <label class="check"><input type="checkbox" id="opt-launch" checked /><span id="t-opt-launch">Abrir o Aegis Browser após instalar</span></label>
+        </div>
+      </div>
+
+      <!-- MODO DESINSTALAÇÃO -->
+      <div id="view-uninstall" class="hidden">
+        <div class="card">
+          <div class="status-line" id="t-uninst-q">Deseja remover o Aegis Browser deste computador?</div>
+          <p class="sub-line" id="t-uninst-desc">O executável, os atalhos e o registro no Windows serão removidos com segurança.</p>
+          <label class="check" style="margin-top:6px">
+            <input type="checkbox" id="opt-wipe-data" />
+            <span id="t-opt-wipe">Apagar também meus dados locais (favoritos, histórico e senhas)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- PROGRESSO -->
+      <div id="view-progress" class="hidden">
+        <div class="card progress-wrap">
+          <div class="status-line" id="prog-text">Instalando Aegis Browser...</div>
+          <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+          <div class="sub-line" id="prog-sub">Preparando arquivos...</div>
+        </div>
+      </div>
+
+      <!-- CONCLUÍDO -->
+      <div id="view-done" class="hidden">
+        <div class="card" style="gap:12px">
+          <div class="done-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="status-line" id="done-title">Aegis Browser instalado com sucesso!</div>
+          <p class="sub-line" id="done-desc">Você já pode abrir pelo Menu Iniciar, Área de Trabalho ou clicando abaixo.</p>
+        </div>
+      </div>
+
+      <div id="err-box" class="err-box hidden"></div>
+    </div>
+
+    <div class="footer">
+      <span class="sub-line" id="t-foot">Leve · AdBlock · 6 idiomas</span>
+      <div class="footer-right" id="footer-actions"></div>
+    </div>
+  </div>
+
+  <script>
+    const IS_UNINSTALL = __IS_UNINSTALL__;
+    let lang = "pt";
+
+    const I18N = {
+      pt: {
+        sub: IS_UNINSTALL ? "Desinstalador · v__AEGIS_VERSION__" : "Instalador oficial · v__AEGIS_VERSION__",
+        dirLbl: "Pasta de instalação (sem precisar de administrador)",
+        size: "Espaço necessário: ~3,2 MB",
+        optDesktop: "Criar atalho na Área de Trabalho",
+        optStart: "Criar atalho no Menu Iniciar",
+        optLaunch: "Abrir o Aegis Browser após instalar",
+        uninstQ: "Deseja remover o Aegis Browser deste computador?",
+        uninstDesc: "O executável, os atalhos e o registro no Windows serão removidos com segurança.",
+        optWipe: "Apagar também meus dados locais (favoritos, histórico e senhas)",
+        foot: "Leve · AdBlock · 6 idiomas",
+        cancel: "Cancelar",
+        install: "Instalar",
+        uninstall: "Desinstalar",
+        close: "Concluir",
+        setDefault: "Definir como padrão",
+        openBrowser: "Abrir Aegis Browser",
+        doneInstallTitle: "Aegis Browser instalado com sucesso!",
+        doneInstallDesc: "Atalhos criados no Menu Iniciar e Área de Trabalho, e registrado em Aplicativos Instalados do Windows.",
+        doneUninstTitle: "Aegis Browser removido com sucesso!",
+        doneUninstDesc: "Todos os arquivos e atalhos foram limpos deste computador.",
+        langBtn: "EN",
+      },
+      en: {
+        sub: IS_UNINSTALL ? "Uninstaller · v__AEGIS_VERSION__" : "Official Setup · v__AEGIS_VERSION__",
+        dirLbl: "Install location (no admin privileges required)",
+        size: "Disk space required: ~3.2 MB",
+        optDesktop: "Create Desktop shortcut",
+        optStart: "Create Start Menu shortcut",
+        optLaunch: "Launch Aegis Browser after install",
+        uninstQ: "Remove Aegis Browser from this computer?",
+        uninstDesc: "The executable, shortcuts, and Windows registry entries will be cleanly removed.",
+        optWipe: "Also delete my local data (bookmarks, history, and passwords)",
+        foot: "Lightweight · AdBlock · 6 languages",
+        cancel: "Cancel",
+        install: "Install",
+        uninstall: "Uninstall",
+        close: "Finish",
+        setDefault: "Set as default",
+        openBrowser: "Launch Aegis Browser",
+        doneInstallTitle: "Aegis Browser installed successfully!",
+        doneInstallDesc: "Shortcuts added to Start Menu and Desktop, and registered in Windows Installed Apps.",
+        doneUninstTitle: "Aegis Browser uninstalled successfully!",
+        doneUninstDesc: "All program files and shortcuts have been removed.",
+        langBtn: "PT",
+      },
+    };
+
+    let currentStep = IS_UNINSTALL ? "uninstall" : "install";
+
+    function send(obj) {
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage(JSON.stringify(obj));
+      }
+    }
+
+    function applyText() {
+      const t = I18N[lang];
+      document.getElementById("t-sub").textContent = t.sub;
+      document.getElementById("t-dir-lbl").textContent = t.dirLbl;
+      document.getElementById("t-size").textContent = t.size;
+      document.getElementById("t-opt-desktop").textContent = t.optDesktop;
+      document.getElementById("t-opt-startmenu").textContent = t.optStart;
+      document.getElementById("t-opt-launch").textContent = t.optLaunch;
+      document.getElementById("t-uninst-q").textContent = t.uninstQ;
+      document.getElementById("t-uninst-desc").textContent = t.uninstDesc;
+      document.getElementById("t-opt-wipe").textContent = t.optWipe;
+      document.getElementById("t-foot").textContent = t.foot;
+      document.getElementById("btn-lang").textContent = t.langBtn;
+      renderStep();
+    }
+
+    function renderStep() {
+      const t = I18N[lang];
+      ["install", "uninstall", "progress", "done"].forEach((s) => {
+        document.getElementById("view-" + s).classList.toggle("hidden", currentStep !== s);
+      });
+      const actions = document.getElementById("footer-actions");
+      if (currentStep === "install") {
+        actions.innerHTML = `<button class="btn" id="act-cancel">${t.cancel}</button><button class="btn btn-primary" id="act-go">${t.install}</button>`;
+        document.getElementById("act-cancel").onclick = () => send({ cmd: "close" });
+        document.getElementById("act-go").onclick = () => {
+          currentStep = "progress";
+          renderStep();
+          send({
+            cmd: "install",
+            desktop: document.getElementById("opt-desktop").checked,
+            start_menu: document.getElementById("opt-startmenu").checked,
+            launch: document.getElementById("opt-launch").checked,
+          });
+        };
+      } else if (currentStep === "uninstall") {
+        actions.innerHTML = `<button class="btn" id="act-cancel">${t.cancel}</button><button class="btn btn-danger" id="act-go">${t.uninstall}</button>`;
+        document.getElementById("act-cancel").onclick = () => send({ cmd: "close" });
+        document.getElementById("act-go").onclick = () => {
+          currentStep = "progress";
+          renderStep();
+          send({ cmd: "uninstall", wipe_data: document.getElementById("opt-wipe-data").checked });
+        };
+      } else if (currentStep === "progress") {
+        actions.innerHTML = "";
+      } else if (currentStep === "done") {
+        document.getElementById("done-title").textContent = IS_UNINSTALL ? t.doneUninstTitle : t.doneInstallTitle;
+        document.getElementById("done-desc").textContent = IS_UNINSTALL ? t.doneUninstDesc : t.doneInstallDesc;
+        if (IS_UNINSTALL) {
+          actions.innerHTML = `<button class="btn btn-primary" id="act-done">${t.close}</button>`;
+          document.getElementById("act-done").onclick = () => send({ cmd: "close" });
+        } else {
+          actions.innerHTML = `<button class="btn" id="act-default">${t.setDefault}</button><button class="btn btn-primary" id="act-open">${t.openBrowser}</button>`;
+          document.getElementById("act-default").onclick = () => send({ cmd: "open_default" });
+          document.getElementById("act-open").onclick = () => send({ cmd: "launch_and_close" });
+        }
+      }
+    }
+
+    document.getElementById("btn-lang").onclick = () => {
+      lang = lang === "pt" ? "en" : "pt";
+      applyText();
+    };
+
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.addEventListener("message", (ev) => {
+        const msg = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+        if (msg.event === "progress") {
+          document.getElementById("prog-fill").style.width = msg.pct + "%";
+          document.getElementById("prog-sub").textContent = msg.text;
+        } else if (msg.event === "done") {
+          currentStep = "done";
+          renderStep();
+        } else if (msg.event === "error") {
+          const box = document.getElementById("err-box");
+          box.textContent = msg.text;
+          box.classList.remove("hidden");
+          currentStep = IS_UNINSTALL ? "uninstall" : "install";
+          renderStep();
+        }
+      });
+    }
+
+    applyText();
+  </script>
+</body>
+</html>

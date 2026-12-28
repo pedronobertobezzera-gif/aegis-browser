@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aegis_bg">#100F0F</color>
+    <color name="aegis_surface">#171717</color>
+    <color name="aegis_surface_2">#222222</color>
+    <color name="aegis_border">#2C2C2C</color>
+    <color name="aegis_text">#EDEDED</color>
+    <color name="aegis_muted">#9A9A9A</color>
+    <color name="aegis_accent">#34B37E</color>
+    <color name="aegis_danger">#E05D5D</color>
+    <color name="aegis_incognito">#1A1624</color>
+</resources>
