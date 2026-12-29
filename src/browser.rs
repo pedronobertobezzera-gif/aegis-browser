@@ -7,8 +7,8 @@ use uuid::Uuid;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2Controller,
     ICoreWebView2Deferral, ICoreWebView2Environment, ICoreWebView2Environment10,
-    ICoreWebView2EnvironmentOptions, ICoreWebView2NewWindowRequestedEventArgs,
-    ICoreWebView2Profile2,
+    ICoreWebView2EnvironmentOptions, ICoreWebView2NavigationCompletedEventArgs2,
+    ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2Profile2,
     ICoreWebView2ScriptDialogOpeningEventArgs, ICoreWebView2Settings2, ICoreWebView2Settings3,
     ICoreWebView2Settings4, ICoreWebView2_11, ICoreWebView2_13, ICoreWebView2_19,
     ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_4, ICoreWebView2_8,
@@ -24,11 +24,17 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PERMISSION_STATE_DEFAULT, COREWEBVIEW2_PERMISSION_STATE_DENY,
     COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT, COREWEBVIEW2_SCRIPT_DIALOG_KIND_BEFOREUNLOAD,
     COREWEBVIEW2_SCRIPT_DIALOG_KIND_CONFIRM, COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT,
-    COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT, COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED,
+    COREWEBVIEW2_WEB_ERROR_STATUS, COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT,
+    COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT,
+    COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED,
+    COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID,
+    COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED,
+    COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED,
     COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET, COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED,
     COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE,
     COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED,
     COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED,
+    COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED,
     COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE, COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT,
     COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
@@ -3063,63 +3069,35 @@ impl BrowserApp {
                     let h = NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
                         let mut is_ok = BOOL(1);
                         let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+                        let mut http_status: i32 = 0;
                         if let Some(a) = args {
                             let _ = a.IsSuccess(&mut is_ok);
                             let _ = a.WebErrorStatus(&mut status);
+                            if let Ok(a2) = a.cast::<ICoreWebView2NavigationCompletedEventArgs2>() {
+                                let _ = a2.HttpStatusCode(&mut http_status);
+                            }
                         }
-                        if !is_ok.as_bool() && status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
-                            let failed_url = sender
-                                .and_then(|s| {
-                                    let mut raw = windows::core::PWSTR::null();
-                                    if s.Source(&mut raw).is_ok() {
-                                        Some(take_pwstr(raw))
-                                    } else {
-                                        None
-                                    }
-                                })
-                                .unwrap_or_default();
-                            if !failed_url.is_empty() && !failed_url.starts_with("about:") {
-                                let (code, reason) = match status {
-                                    s if s == COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED => (
-                                        "AEGIS_DNS_NAO_ENCONTRADO",
-                                        "O endereço digitado não foi encontrado. Verifique se o domínio está escrito corretamente ou pesquise o termo.",
-                                    ),
-                                    s if s == COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED => (
-                                        "AEGIS_SEM_CONEXAO",
-                                        "Parece que o seu computador está sem acesso à internet no momento.",
-                                    ),
-                                    s if s == COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT => (
-                                        "AEGIS_TEMPO_ESGOTADO",
-                                        "O servidor demorou tempo demais para responder à sua solicitação.",
-                                    ),
-                                    s if s == COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT
-                                        || s == COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE =>
-                                    (
-                                        "AEGIS_CONEXAO_RECUSADA",
-                                        "Não foi possível estabelecer conexão com o servidor deste site.",
-                                    ),
-                                    s if s == COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET
-                                        || s == COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED =>
-                                    (
-                                        "AEGIS_CONEXAO_INTERROMPIDA",
-                                        "A conexão com o site foi encerrada inesperadamente durante o carregamento.",
-                                    ),
-                                    s if s == COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE => (
-                                        "AEGIS_RESPOSTA_INVALIDA",
-                                        "O site enviou uma resposta HTTP inválida ou incompatível.",
-                                    ),
-                                    _ => (
-                                        "AEGIS_ERRO_CONEXAO",
-                                        "Não foi possível carregar esta página no momento.",
-                                    ),
-                                };
-                                let _ = proxy.send_event(AppEvent::TabNavError {
-                                    tab_id: tid.clone(),
-                                    url: failed_url,
-                                    code: code.to_string(),
-                                    reason: reason.to_string(),
-                                });
-                                return Ok(());
+                        if !is_ok.as_bool() {
+                            if let Some((code, reason)) = classify_navigation_error(status, http_status) {
+                                let failed_url = sender
+                                    .and_then(|s| {
+                                        let mut raw = windows::core::PWSTR::null();
+                                        if s.Source(&mut raw).is_ok() {
+                                            Some(take_pwstr(raw))
+                                        } else {
+                                            None
+                                        }
+                                    })
+                                    .unwrap_or_default();
+                                if !failed_url.is_empty() && !failed_url.starts_with("about:") {
+                                    let _ = proxy.send_event(AppEvent::TabNavError {
+                                        tab_id: tid.clone(),
+                                        url: failed_url,
+                                        code: code.to_string(),
+                                        reason: reason.to_string(),
+                                    });
+                                    return Ok(());
+                                }
                             }
                         }
                         let _ = proxy.send_event(AppEvent::TabNavCompleted {
@@ -3873,6 +3851,72 @@ fn copy_png_stream_to_clipboard(stream: &IStream) -> bool {
     }
 }
 
+/// Classifica apenas falhas reais de rede/DNS/TLS para exibir `aegis://error`.
+/// Respostas HTTP reais (ex.: 403/404/429/503 do TikTok, Cloudflare, GitHub) e status `UNKNOWN`
+/// retornam `None` para que o WebView2 exiba a página real do site sem substituí-la.
+fn classify_navigation_error(
+    status: COREWEBVIEW2_WEB_ERROR_STATUS,
+    http_status: i32,
+) -> Option<(&'static str, &'static str)> {
+    if http_status >= 200 {
+        return None;
+    }
+    match status {
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED
+            || s == COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN =>
+        {
+            None
+        }
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED => Some((
+            "AEGIS_DNS_NAO_ENCONTRADO",
+            "O endereço digitado não foi encontrado. Verifique se o domínio está escrito corretamente ou pesquise o termo.",
+        )),
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED => Some((
+            "AEGIS_SEM_CONEXAO",
+            "Parece que o seu computador está sem acesso à internet no momento.",
+        )),
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT => Some((
+            "AEGIS_TEMPO_ESGOTADO",
+            "O servidor demorou tempo demais para responder à sua solicitação.",
+        )),
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT
+            || s == COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE =>
+        {
+            Some((
+                "AEGIS_CONEXAO_RECUSADA",
+                "Não foi possível estabelecer conexão com o servidor deste site.",
+            ))
+        }
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET
+            || s == COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED =>
+        {
+            Some((
+                "AEGIS_CONEXAO_INTERROMPIDA",
+                "A conexão com o site foi encerrada inesperadamente durante o carregamento.",
+            ))
+        }
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED
+            || s == COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID
+            || s == COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED
+            || s == COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT =>
+        {
+            Some((
+                "AEGIS_CERTIFICADO_INVALIDO",
+                "O certificado de segurança HTTPS deste site é inválido ou expirou.",
+            ))
+        }
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED => Some((
+            "AEGIS_REDIRECIONAMENTO",
+            "O site fez muitos redirecionamentos seguidos e não concluiu o carregamento.",
+        )),
+        s if s == COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE => Some((
+            "AEGIS_RESPOSTA_INVALIDA",
+            "O site enviou uma resposta HTTP inválida ou incompatível.",
+        )),
+        _ => None,
+    }
+}
+
 /// Ajusta o nível de consumo de memória nativo do WebView2 (`ICoreWebView2_19`).
 fn set_webview_memory_level(wv: &ICoreWebView2, low: bool) {
     if let Ok(wv19) = wv.cast::<ICoreWebView2_19>() {
@@ -4025,5 +4069,25 @@ mod tests {
             strip_tracking_params("https://example.com/?utm_medium=email"),
             "https://example.com/"
         );
+    }
+
+    #[test]
+    fn classifies_only_real_network_errors_not_http_responses() {
+        assert!(classify_navigation_error(COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN, 0).is_none());
+        assert!(classify_navigation_error(COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN, 403).is_none());
+        assert!(classify_navigation_error(
+            COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE,
+            404
+        )
+        .is_none());
+        assert!(
+            classify_navigation_error(COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, 0)
+                .is_none()
+        );
+        let dns = classify_navigation_error(
+            COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED,
+            0,
+        );
+        assert_eq!(dns.map(|x| x.0), Some("AEGIS_DNS_NAO_ENCONTRADO"));
     }
 }

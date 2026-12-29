@@ -101,7 +101,7 @@
     translateBarOpen: false,
     clearDataOpen: false,
     updateStatus: {
-      current_version: "1.4.1",
+      current_version: "1.4.2",
       latest_version: null,
       update_available: false,
       download_url: null,
@@ -111,7 +111,7 @@
       last_checked: null,
       error: null,
     },
-    appVersion: "1.4.1",
+    appVersion: "1.4.2",
     fullscreen: false,
     findOpen: false,
     cmdOpen: false,
@@ -904,7 +904,18 @@
 
     const input = document.getElementById("omnibox-input");
     if (document.activeElement !== input) {
-      input.value = cur.url === "aegis://newtab" ? "" : cur.url;
+      if (cur.url === "aegis://newtab") {
+        input.value = "";
+      } else if (cur.url.startsWith("aegis://error?") || cur.url.startsWith("aegis://blocked?")) {
+        try {
+          const qs = new URLSearchParams(cur.url.split("?")[1] || "");
+          input.value = qs.get("url") || cur.url;
+        } catch (_) {
+          input.value = cur.url;
+        }
+      } else {
+        input.value = cur.url;
+      }
     }
 
     const sec = document.getElementById("omnibox-security");
@@ -1749,7 +1760,7 @@
           <div class="card-row">
             <div>
               <div class="card-title">${esc(t("updates_title"))}</div>
-              <div class="card-sub mono">${esc(t("installed_ver", { ver: state.appVersion || "1.4.1" }))}${state.updateStatus.last_checked ? ` · ${esc(t("last_checked", { at: state.updateStatus.last_checked }))}` : ""}</div>
+              <div class="card-sub mono">${esc(t("installed_ver", { ver: state.appVersion || "1.4.2" }))}${state.updateStatus.last_checked ? ` · ${esc(t("last_checked", { at: state.updateStatus.last_checked }))}` : ""}</div>
             </div>
             <button type="button" class="btn btn-sm" id="set-upd-check" ${state.updateStatus.checking ? "disabled" : ""}>${esc(state.updateStatus.checking ? t("checking") : t("check_now"))}</button>
           </div>

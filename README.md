@@ -8,7 +8,7 @@
 
   <p>
     <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest">
-      <img src="https://img.shields.io/badge/release-v1.4.1-10b981?style=flat-square" alt="Release v1.4.1" />
+      <img src="https://img.shields.io/badge/release-v1.4.2-10b981?style=flat-square" alt="Release v1.4.2" />
     </a>
     <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Kotlin-f97316?style=flat-square" alt="Built with Rust and Kotlin" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-0ea5e9?style=flat-square" alt="Windows, Linux and Android" />
@@ -26,13 +26,13 @@
   </p>
 
   <p>
-    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.1/AegisBrowser-WindowsSetup-v1.4.1.exe">
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.2/AegisBrowser-WindowsSetup-v1.4.2.exe">
       <img src="https://img.shields.io/badge/Download-Windows%20Setup%20(3.6%20MB)-10b981?style=for-the-badge" alt="Download Windows Setup" />
     </a>
-    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.1/AegisBrowser-v1.4.1-Linux-x86_64.tar.gz">
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.2/AegisBrowser-v1.4.2-Linux-x86_64.tar.gz">
       <img src="https://img.shields.io/badge/Download-Linux%20(1.54%20MB)-27272a?style=for-the-badge" alt="Download Linux" />
     </a>
-    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.1/AegisBrowser-v1.4.1-Android.apk">
+    <a href="https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.2/AegisBrowser-v1.4.2-Android.apk">
       <img src="https://img.shields.io/badge/Download-Android%20APK%20(1.55%20MB)-27272a?style=for-the-badge" alt="Download Android APK" />
     </a>
   </p>
@@ -133,26 +133,26 @@ Aegis Browser applies defense-in-depth hardening without adding background proce
 ## Download & Installation
 
 ### Windows (Recommended Installer)
-1. Download [**`AegisBrowser-WindowsSetup-v1.4.1.exe`**](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.1/AegisBrowser-WindowsSetup-v1.4.1.exe) (`3.6 MB`) from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
+1. Download [**`AegisBrowser-WindowsSetup-v1.4.2.exe`**](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/download/v1.4.2/AegisBrowser-WindowsSetup-v1.4.2.exe) (`3.6 MB`) from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
 2. Double-click it and click **Install** — no admin privileges required. It adds Start Menu and Desktop shortcuts, registers Aegis in Windows Default Apps, and includes a clean native uninstaller in **Installed Apps**.
 
 > **Note about Windows SmartScreen:** Because Aegis is an independent open-source project without a paid EV code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info** → **Run anyway**, or audit and compile the full source code yourself below.
 
 ### Windows Portable ZIP (Optional)
-Download **`AegisBrowser-v1.4.1-Windows-x64.zip`**, extract it, and run **`aegis-browser.exe`** directly without installing.
+Download **`AegisBrowser-v1.4.2-Windows-x64.zip`**, extract it, and run **`aegis-browser.exe`** directly without installing.
 
 ### Linux (x86_64 · Wayland & X11)
-1. Download **`AegisBrowser-v1.4.1-Linux-x86_64.tar.gz`** from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
+1. Download **`AegisBrowser-v1.4.2-Linux-x86_64.tar.gz`** from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
 2. Make sure GTK3 and WebKitGTK 4.1 are installed (`sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0` on Ubuntu/Debian, `sudo dnf install gtk3 webkit2gtk4.1` on Fedora, or `sudo pacman -S gtk3 webkit2gtk-4.1` on Arch).
 3. Extract and install:
 ```bash
-tar -xzf AegisBrowser-v1.4.1-Linux-x86_64.tar.gz
+tar -xzf AegisBrowser-v1.4.2-Linux-x86_64.tar.gz
 ./install-linux.sh
 ```
 See [`linux/README.md`](linux/README.md) for Linux build instructions.
 
 ### Android (7.0+)
-1. Download **`AegisBrowser-v1.4.1-Android.apk`** from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
+1. Download **`AegisBrowser-v1.4.2-Android.apk`** from the [Latest Release](https://github.com/pedronobertobezzera-gif/aegis-browser/releases/latest) page.
 2. Tap the `.apk` file on your Android phone (allow *"Install unknown apps"* if prompted) and launch **Aegis Browser**.
 See [`android/README.md`](android/README.md) for Android build instructions.
 
